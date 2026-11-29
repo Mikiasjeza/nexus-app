@@ -1,9 +1,16 @@
 import { MetadataRoute } from 'next'
 import { getAppUrl } from '@/lib/config/env'
+import { isPrelaunchPublic, prelaunchEnabled } from '@/lib/prelaunch'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = getAppUrl()
+  const pages = allPages(baseUrl)
+  // Pre-launch: list only pages visitors can open, not ones that redirect.
+  if (!prelaunchEnabled()) return pages
+  return pages.filter((p) => isPrelaunchPublic(new URL(p.url).pathname || '/'))
+}
 
+function allPages(baseUrl: string): MetadataRoute.Sitemap {
   return [
     {
       url: baseUrl,
