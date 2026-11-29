@@ -53,6 +53,7 @@ const PUBLIC_EXACT = new Set([
 ])
 
 const PUBLIC_PREFIXES = [
+  '/icon/', // browser tab icons (/icon/32, /icon/192, /icon/512)
   '/.well-known/', // security.txt
   '/monitoring', // Sentry tunnel
   '/_vercel/', // Vercel Web Analytics
