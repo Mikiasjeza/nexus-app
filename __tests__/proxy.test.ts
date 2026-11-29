@@ -24,6 +24,19 @@ describe('proxy', () => {
     expect(redirectsToLogin(visit('/api/billing/plans'))).toBe(false)
   })
 
+  it('serves robots.txt, the sitemap, icons and the manifest to signed-out visitors and crawlers', () => {
+    for (const path of [
+      '/robots.txt',
+      '/sitemap.xml',
+      '/manifest.webmanifest',
+      '/icon/32',
+      '/icon/512',
+      '/apple-icon',
+    ]) {
+      expect(redirectsToLogin(visit(path))).toBe(false)
+    }
+  })
+
   it('lets Vercel Cron reach the daily billing check, which checks its own secret', () => {
     expect(redirectsToLogin(visit('/api/cron/billing-check'))).toBe(false)
   })

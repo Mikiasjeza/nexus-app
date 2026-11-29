@@ -14,6 +14,14 @@ const PUBLIC_PATHS = [
   '/', // Landing
   '/coming-soon', // Pre-launch page (also reachable directly)
   '/api/waitlist/', // Launch waitlist: join, confirm, unsubscribe
+  // Files for search engines, browsers and link previews. Signed-out visitors
+  // and crawlers must get them, not the login page.
+  '/robots.txt',
+  '/sitemap.xml',
+  '/manifest.webmanifest',
+  '/icon', // browser tab icons (/icon/32, /icon/192, /icon/512)
+  '/apple-icon',
+  '/opengraph-image',
   '/about',
   '/how-it-works',
   '/contact',
