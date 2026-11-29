@@ -23,6 +23,8 @@ export function prelaunchEnabled(): boolean {
 const PUBLIC_EXACT = new Set([
   '/',
   '/coming-soon',
+  '/about',
+  '/llms.txt',
   '/privacy',
   '/terms',
   '/cookies',
