@@ -15,6 +15,8 @@ import { OnboardingGuard } from '@/components/Auth/OnboardingGuard'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { isPrelaunchPublic, prelaunchEnabled } from '@/lib/prelaunch'
+import { isKnownPath } from '@/lib/site-routes'
+import { jsonLdScript, siteJsonLd } from '@/lib/structured-data'
 import { getSessionUserId } from '@/lib/auth/session'
 
 // Lazy load non-critical components
@@ -127,12 +129,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   let bare = false
   if (prelaunchEnabled()) {
     const path = (await headers()).get('x-nexus-path') ?? ''
-    if (path && !isPrelaunchPublic(path) && !(await getSessionUserId())) redirect('/coming-soon')
+    // Unknown paths fall through to the 404 page instead of Coming Soon.
+    if (path && isKnownPath(path) && !isPrelaunchPublic(path) && !(await getSessionUserId())) {
+      redirect('/coming-soon')
+    }
     bare = path === '/' || path === '/coming-soon'
   }
   return (
     <html lang="en" className={sans.variable}>
       <body className="flex min-h-screen flex-col bg-ground font-sans text-ink">
+        <script
+          type="application/ld+json"
+          // Static, escaped JSON describing Nexus for search engines and agents.
+          dangerouslySetInnerHTML={{ __html: jsonLdScript(siteJsonLd(getAppUrl())) }}
+        />
         <ErrorBoundary>
           <ToastProvider>
             {!bare && <Header />}

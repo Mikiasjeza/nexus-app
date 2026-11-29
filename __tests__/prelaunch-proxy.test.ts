@@ -49,7 +49,7 @@ describe('proxy in pre-launch mode', () => {
   })
 
   it('sends signed-out visitors from app pages to Coming Soon', () => {
-    for (const path of ['/dashboard', '/assessments', '/jobs', '/pricing', '/admin']) {
+    for (const path of ['/dashboard', '/assessments', '/marketplace', '/pricing', '/admin']) {
       expect(toComingSoon(visit(path))).toBe(true)
     }
   })

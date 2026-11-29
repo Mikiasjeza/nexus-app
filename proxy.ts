@@ -8,6 +8,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { env } from '@/lib/config/env'
 import { isPrelaunchPublic, prelaunchEnabled } from '@/lib/prelaunch'
+import { isKnownPath, notFoundMarkdown } from '@/lib/site-routes'
 
 /** Routes that do NOT require authentication */
 const PUBLIC_PATHS = [
@@ -17,6 +18,7 @@ const PUBLIC_PATHS = [
   // Files for search engines, browsers and link previews. Signed-out visitors
   // and crawlers must get them, not the login page.
   '/robots.txt',
+  '/llms.txt',
   '/sitemap.xml',
   '/manifest.webmanifest',
   '/icon', // browser tab icons (/icon/32, /icon/192, /icon/512)
@@ -75,6 +77,25 @@ function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => p !== '/' && (pathname === p || pathname.startsWith(p)))
 }
 
+/**
+ * A path the site doesn't serve: let Next.js answer with its 404 page (a real
+ * 404 status, not a redirect to login). Agents that ask for Markdown get a
+ * short Markdown explanation instead.
+ */
+function unknownPath(request: NextRequest, headers?: Headers): NextResponse {
+  if (/text\/markdown/i.test(request.headers.get('accept') ?? '')) {
+    return new NextResponse(notFoundMarkdown(request.nextUrl.pathname, request.nextUrl.origin), {
+      status: 404,
+      headers: {
+        'Content-Type': 'text/markdown; charset=utf-8',
+        Vary: 'Accept',
+        'Cache-Control': 'no-store',
+      },
+    })
+  }
+  return headers ? NextResponse.next({ request: { headers } }) : NextResponse.next()
+}
+
 function isAuthRoute(pathname: string): boolean {
   return AUTH_ROUTES.some((p) => pathname.startsWith(p))
 }
@@ -93,6 +114,7 @@ function prelaunchProxy(request: NextRequest): NextResponse {
     return NextResponse.rewrite(new URL('/coming-soon', request.url), { request: { headers } })
   }
   if (isPrelaunchPublic(pathname)) return NextResponse.next({ request: { headers } })
+  if (!isKnownPath(pathname)) return unknownPath(request, headers)
   if (!request.cookies.get('nexus_session')?.value) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'Nexus isn’t open yet.' }, { status: 403 })
@@ -104,6 +126,7 @@ function prelaunchProxy(request: NextRequest): NextResponse {
 
 export function proxy(request: NextRequest) {
   if (prelaunchEnabled()) return prelaunchProxy(request)
+  if (!isKnownPath(request.nextUrl.pathname)) return unknownPath(request)
 
   const guestPreview = request.cookies.get('nexus_guest_preview')?.value === 'true'
 
