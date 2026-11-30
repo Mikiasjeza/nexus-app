@@ -202,6 +202,45 @@ be changed. They can also retry failed gradings and revoke credentials.
 Candidates can appeal a result that did not pass within 30 days. An upheld
 appeal sends the attempt back to review. Everything is written to `AuditLog`.
 
+## Lockdown and camera proctoring
+
+Verified **Independent** attempts run under a browser lockdown
+(`lib/assessments/proctoring.ts`, `components/Assessments/Lockdown.tsx`).
+AI-assisted attempts and practice rounds don't: AI tools are allowed there.
+
+Before the clock starts, a lockdown check needs a desktop or laptop, a
+browser that can go full screen, one screen (Chromium reports extra screens;
+other browsers ask the candidate), and the candidate's agreement. Starting
+enters full screen. While the attempt runs:
+
+- Leaving full screen, connecting a second screen or (with the camera on)
+  the camera stopping pauses the work behind a notice. The server clock keeps
+  running.
+- Pastes and drops from outside the assessment are blocked. Text copied
+  inside the assessment can be pasted back. Copying the task text is blocked.
+- Every exit, time away from the window, blocked paste or copy and extra
+  screen is logged as an attempt event and becomes a reviewer flag. Five or
+  more full-screen exits, five minutes or more away, or a second screen send
+  the attempt to a human (`review`); the rest are context (`info`).
+- The public credential shows the conditions ("Browser lockdown" or
+  "Browser lockdown + camera"), never the counts.
+
+**Camera proctoring** is off unless `PROCTORING_WEBCAM=true`. With it on,
+Independent attempts need the camera (with consent on the check screen). A
+320-pixel JPEG still is taken about every 90 seconds and when the candidate
+leaves full screen or the window (at most one such every 20 seconds), up to
+80 per attempt, stored in `ProctorSnapshot` (migration
+`20261205120000_add_proctor_snapshots`). Only reviewers see them, on
+`/admin/reviews`; opening them is written to `AuditLog`. Nothing analyses
+faces. The daily `billing-check` cron deletes stills older than 30 days, and
+deleting an attempt or account deletes its stills. The camera is allowed by
+the `Permissions-Policy` header on `/assessments/attempt/*` only. Take legal
+advice before switching it on: photos of people can be regulated (consent,
+retention, notice) depending on where candidates live.
+
+What it can't stop: a second device, someone else in the room off camera, or
+a modified browser. Treat it as a deterrent plus a record, not proof.
+
 ## Retakes
 
 One open attempt per skill. After a result that did not pass, wait 24 hours.
@@ -226,16 +265,17 @@ internal network.
 
 ## Configuration
 
-| Variable                                | What for                                                             |
-| --------------------------------------- | -------------------------------------------------------------------- |
-| `AI_PROVIDER`, `AI_MODEL`, provider key | AI grading of judgement criteria. `groq` + `GROQ_API_KEY` is free.   |
-| `ADMIN_EMAILS`                          | Comma-separated admin emails: reviews, billing and the user list.    |
-| `JUDGE0_URL` + `JUDGE0_AUTH_TOKEN`      | Your code runner (`infra/runner` or `infra/judge0`).                 |
-| `JUDGE0_RAPIDAPI_KEY`                   | Or Judge0 CE on RapidAPI, used when `JUDGE0_URL` is empty.           |
-| `JUDGE0_DAILY_LIMIT`                    | Judge0 calls per UTC day before runs pause (default 1,000).          |
-| `JUDGE0_PYTHON_LANGUAGE_ID`             | Pin a Python version by id (normally detected).                      |
-| `JUDGE0_JAVASCRIPT_LANGUAGE_ID`         | Pin a Node.js version by id (normally detected).                     |
-| `ASSESSMENT_DEV_PYTHON`                 | `pyodide` runs Python locally without Judge0. Ignored in production. |
+| Variable                                | What for                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------- |
+| `AI_PROVIDER`, `AI_MODEL`, provider key | AI grading of judgement criteria. `groq` + `GROQ_API_KEY` is free.     |
+| `ADMIN_EMAILS`                          | Comma-separated admin emails: reviews, billing and the user list.      |
+| `PROCTORING_WEBCAM`                     | `true` adds camera snapshots to Independent attempts (off by default). |
+| `JUDGE0_URL` + `JUDGE0_AUTH_TOKEN`      | Your code runner (`infra/runner` or `infra/judge0`).                   |
+| `JUDGE0_RAPIDAPI_KEY`                   | Or Judge0 CE on RapidAPI, used when `JUDGE0_URL` is empty.             |
+| `JUDGE0_DAILY_LIMIT`                    | Judge0 calls per UTC day before runs pause (default 1,000).            |
+| `JUDGE0_PYTHON_LANGUAGE_ID`             | Pin a Python version by id (normally detected).                        |
+| `JUDGE0_JAVASCRIPT_LANGUAGE_ID`         | Pin a Node.js version by id (normally detected).                       |
+| `ASSESSMENT_DEV_PYTHON`                 | `pyodide` runs Python locally without Judge0. Ignored in production.   |
 
 ### Watching costs
 

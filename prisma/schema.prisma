@@ -446,6 +446,7 @@ model AssessmentAttempt {
   evaluations AssessmentEvaluation[]
   credential  Credential?
   appeals     AssessmentAppeal[]
+  snapshots   ProctorSnapshot[]
 
   @@index([userId, assessmentSlug])
   @@index([status])
@@ -463,6 +464,21 @@ model AttemptEvent {
   attempt AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
 
   @@index([attemptId, at])
+}
+
+/// A camera still from a proctored attempt (only when PROCTORING_WEBCAM=true).
+/// Looked at only by human reviewers; deleted after 30 days by the daily cron.
+model ProctorSnapshot {
+  id        String   @id @default(cuid())
+  attemptId String
+  reason    String // 'interval' | 'event'
+  image     Bytes // small JPEG, at most 60 KB
+  takenAt   DateTime @default(now())
+
+  attempt AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId, takenAt])
+  @@index([takenAt])
 }
 
 /// One locked submission per stage; never updated after insert.

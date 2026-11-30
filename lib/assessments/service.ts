@@ -37,6 +37,15 @@ import {
 } from './grading'
 import { assertTransition, isPastDeadline, nextStage } from './state'
 import { newSeed } from './random'
+import {
+  CLIENT_EVENT_TYPES,
+  MAX_SNAPSHOTS_PER_ATTEMPT,
+  SNAPSHOT_EVENT,
+  cleanEventData,
+  parseSnapshot,
+  proctoringFlags,
+  proctoringRequirements,
+} from './proctoring'
 import type {
   AssessmentMode,
   AttemptStatus,
@@ -302,7 +311,7 @@ export async function saveDraft(
   })
 }
 
-const EVENT_TYPES = new Set(['paste', 'hidden', 'visible', 'copy', 'blur'])
+const EVENT_TYPES = new Set<string>(CLIENT_EVENT_TYPES)
 
 /** Integrity signals from the browser. Malformed or unknown events are dropped. */
 export async function recordEvents(
@@ -320,13 +329,42 @@ export async function recordEvents(
     if (!item || typeof item !== 'object') continue
     const { type, chars } = item as { type?: unknown; chars?: unknown }
     if (typeof type !== 'string' || !EVENT_TYPES.has(type)) continue
-    const data: Record<string, unknown> = {}
+    const data = cleanEventData(item as Record<string, unknown>)
     if (typeof chars === 'number' && Number.isFinite(chars))
       data.chars = Math.max(0, Math.min(1e6, Math.round(chars)))
     events.push({ type, stage: attempt.stage, data, at: now })
   }
   await deps.store.addEvents(attempt.id, events.slice(0, room))
   return events.length
+}
+
+/**
+ * Stores one camera still for a proctored attempt (Level 2). Refused unless
+ * camera proctoring is on and this attempt needs it; extra stills past the
+ * per-attempt cap are dropped quietly.
+ */
+export async function recordSnapshot(
+  deps: Deps,
+  attempt: AttemptRecord,
+  raw: { image?: unknown; reason?: unknown }
+): Promise<{ stored: boolean }> {
+  const now = clock(deps)
+  assertWorking(attempt, now)
+  if (!proctoringRequirements(attempt.mode).camera) {
+    throw new AssessmentError('Camera proctoring is not on for this attempt.', 404)
+  }
+  const image = parseSnapshot(raw.image)
+  if (!image) throw new AssessmentError('That snapshot could not be read.')
+  const events = await deps.store.listEvents(attempt.id)
+  if (events.filter((e) => e.type === SNAPSHOT_EVENT).length >= MAX_SNAPSHOTS_PER_ATTEMPT) {
+    return { stored: false }
+  }
+  const reason = raw.reason === 'event' ? 'event' : 'interval'
+  const snapshot = await deps.store.addSnapshot(attempt.id, image, reason, now)
+  await deps.store.addEvents(attempt.id, [
+    { type: SNAPSHOT_EVENT, stage: attempt.stage, data: { id: snapshot.id, reason }, at: now },
+  ])
+  return { stored: true }
 }
 
 export async function runAttempt(deps: Deps, attempt: AttemptRecord, raw: unknown) {
@@ -384,7 +422,10 @@ export function integrityFromEvents(
   attempt: Pick<AttemptRecord, 'startedAt' | 'submissions'>
 ): IntegrityFlag[] {
   const flags: IntegrityFlag[] = []
-  const pastes = events.filter((e) => e.type === 'paste' && e.stage !== 'explain')
+  // Under the browser lockdown, pastes from outside are blocked (and flagged
+  // separately), so the pastes left are the candidate moving their own text.
+  const locked = events.some((e) => e.type === 'lockdown' && e.data.fullscreen === true)
+  const pastes = locked ? [] : events.filter((e) => e.type === 'paste' && e.stage !== 'explain')
   const largest = Math.max(0, ...pastes.map((e) => Number(e.data.chars) || 0))
   if (largest >= LARGE_PASTE_CHARS) {
     flags.push({
@@ -393,9 +434,9 @@ export function integrityFromEvents(
       severity: mode === 'independent' ? 'review' : 'info',
     })
   }
-  const explainPaste = events.some(
-    (e) => e.type === 'paste' && e.stage === 'explain' && Number(e.data.chars) >= 120
-  )
+  const explainPaste =
+    !locked &&
+    events.some((e) => e.type === 'paste' && e.stage === 'explain' && Number(e.data.chars) >= 120)
   if (explainPaste) {
     flags.push({
       code: 'explain-paste',
@@ -469,6 +510,7 @@ export async function evaluateAttempt(deps: Deps, attempt: AttemptRecord): Promi
       ...deterministic.flags,
       ...ai.flags,
       ...integrityFromEvents(current.mode, events, current),
+      ...proctoringFlags(current.mode, events, proctoringRequirements(current.mode)),
     ]
     const criteria = scoreCriteria(def.rubric, deterministic.scores, ai.judgements)
     const decision = decide(def.rubric, criteria, integrity)
@@ -812,6 +854,8 @@ export interface AttemptView {
   deadlineAt: string | null
   serverNow: string
   stageMinutes: AssessmentDefinition['stageMinutes']
+  /** What this attempt needs: the browser lockdown, and the camera on top. */
+  proctoring: { lockdown: boolean; camera: boolean }
   brief: PublicBrief | null
   draft: StageWork | null
 }
@@ -842,6 +886,7 @@ export async function attemptView(deps: Deps, attempt: AttemptRecord): Promise<A
     deadlineAt: attempt.deadlineAt?.toISOString() ?? null,
     serverNow: clock(deps).toISOString(),
     stageMinutes: def.stageMinutes,
+    proctoring: proctoringRequirements(attempt.mode),
     brief,
     draft: attempt.status === 'IN_PROGRESS' ? (attempt.drafts[attempt.stage] ?? null) : null,
   }

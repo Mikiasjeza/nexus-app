@@ -122,6 +122,13 @@ export default async function VerifyCredentialPage({ params }: Props) {
             <dd className="mt-1 text-ink">{credential.identity.label}</dd>
             <dd className="mt-1 text-sm text-ink-muted">{credential.identity.detail}</dd>
           </div>
+          {credential.proctoring && (
+            <div>
+              <dt className="text-sm text-ink-faint">Conditions</dt>
+              <dd className="mt-1 text-ink">{credential.proctoring.label}</dd>
+              <dd className="mt-1 text-sm text-ink-muted">{credential.proctoring.detail}</dd>
+            </div>
+          )}
           <div>
             <dt className="text-sm text-ink-faint">Issued</dt>
             <dd className="mt-1 text-ink">{formatDate(credential.issuedAt)}</dd>

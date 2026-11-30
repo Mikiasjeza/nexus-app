@@ -6,6 +6,7 @@ import {
   cancelAttempt,
   fileAppeal,
   recordEvents,
+  recordSnapshot,
   resultView,
   runAttempt,
   saveDraft,
@@ -40,7 +41,7 @@ const stageOf = (value: unknown): Stage => {
   throw new AssessmentError('Unknown step')
 }
 
-/** Attempt actions: start, draft, run, events, submit, timeout, cancel, appeal. */
+/** Attempt actions: start, draft, run, events, snapshot, submit, timeout, cancel, appeal. */
 export async function POST(request: Request, { params }: Params) {
   return handle('Attempt action', async () => {
     const userId = await requireUser()
@@ -69,6 +70,12 @@ export async function POST(request: Request, { params }: Params) {
         const body = await readJson(request, 20_000)
         const accepted = await recordEvents(deps, attempt, body.events)
         return NextResponse.json({ accepted })
+      }
+      case 'snapshot': {
+        // Camera proctoring stills: about one every 90 seconds, plus a few on events.
+        limit(`assess-snapshot:${userId}`, 8)
+        const body = await readJson(request, 100_000)
+        return NextResponse.json(await recordSnapshot(deps, attempt, body))
       }
       case 'submit': {
         limit(`assess-submit:${userId}`, 10)

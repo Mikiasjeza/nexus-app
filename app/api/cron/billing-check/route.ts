@@ -2,12 +2,14 @@
  * GET /api/cron/billing-check — run daily by Vercel Cron (vercel.json).
  * Alerts (to Sentry) on AI spend against AI_MONTHLY_BUDGET_USD, failing
  * Stripe webhooks and mismatched prices, and frees lapsed promotion holds.
+ * Also deletes camera proctoring stills older than 30 days.
  * Vercel sends `Authorization: Bearer $CRON_SECRET`; without the secret
  * configured, the check refuses to run.
  */
 
 import { NextResponse } from 'next/server'
 import { runBillingCheck } from '@/lib/billing/admin'
+import { purgeOldSnapshots } from '@/lib/assessments/snapshot-retention'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,8 +21,13 @@ export async function GET(request: Request) {
   if (request.headers.get('authorization') !== `Bearer ${secret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  // Retention runs on its own, so a billing failure never keeps old photos.
+  const snapshotsDeleted = await purgeOldSnapshots().catch((error) => {
+    console.error('Snapshot cleanup failed:', error)
+    return null
+  })
   try {
-    return NextResponse.json(await runBillingCheck())
+    return NextResponse.json({ ...(await runBillingCheck()), snapshotsDeleted })
   } catch (error) {
     console.error('Billing check failed:', error)
     return NextResponse.json({ error: 'Billing check failed' }, { status: 500 })

@@ -75,6 +75,10 @@ type Detail = {
   } | null
   anchors: { value: number; label: string }[]
   events: { counts: Record<string, number>; largestPaste: number }
+  proctoring?: {
+    level: 'none' | 'lockdown' | 'lockdown_camera'
+    snapshots: { id: string; reason: 'interval' | 'event'; takenAt: string; url: string }[]
+  }
   credential: { id: string; status: string } | null
 }
 
@@ -332,6 +336,50 @@ export default function ReviewsPage() {
                         .join(', ') || 'none'}{' '}
                       · largest paste {detail.events.largestPaste} chars
                     </p>
+                  </section>
+                )}
+
+                {detail.attempt.mode === 'independent' && detail.proctoring && (
+                  <section aria-labelledby="proctoring-heading">
+                    <h3 id="proctoring-heading" className="text-base font-medium">
+                      Conditions
+                    </h3>
+                    <p className="mt-2 text-sm text-ink-muted">
+                      {detail.proctoring.level === 'lockdown_camera'
+                        ? 'Browser lockdown with camera snapshots.'
+                        : detail.proctoring.level === 'lockdown'
+                          ? 'Browser lockdown, no camera.'
+                          : 'Taken without the browser lockdown.'}
+                    </p>
+                    {detail.proctoring.snapshots.length > 0 && (
+                      <>
+                        <p className="mt-2 text-xs text-ink-faint">
+                          {detail.proctoring.snapshots.length} camera snapshots. Opening them is
+                          recorded in the audit log; they are deleted after 30 days. Look for
+                          someone else at the screen, a missing candidate or notes, not for
+                          appearance.
+                        </p>
+                        <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                          {detail.proctoring.snapshots.map((snap) => (
+                            <li key={snap.id}>
+                              <a href={snap.url} target="_blank" rel="noreferrer">
+                                {/* eslint-disable-next-line @next/next/no-img-element -- private, uncached reviewer image */}
+                                <img
+                                  src={snap.url}
+                                  alt={`Camera snapshot at ${new Date(snap.takenAt).toLocaleTimeString()}`}
+                                  loading="lazy"
+                                  className="aspect-[4/3] w-full rounded-md bg-raised object-cover"
+                                />
+                              </a>
+                              <p className="mt-1 text-[0.6875rem] text-ink-faint">
+                                {new Date(snap.takenAt).toLocaleTimeString()}
+                                {snap.reason === 'event' ? ' · on leaving' : ''}
+                              </p>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
                   </section>
                 )}
 
