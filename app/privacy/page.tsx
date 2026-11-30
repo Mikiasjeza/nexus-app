@@ -72,6 +72,20 @@ export default function PrivacyPage() {
             check that the work is your own.
           </li>
           <li>
+            <strong className="text-ink">Assessment lockdown:</strong> Independent assessments run
+            full screen. We record when you leave full screen or the window and for how long, pastes
+            or drops from outside that were blocked, and whether a second screen was connected.
+            Reviewers see these details; a credential only shows that it was taken under the
+            lockdown.
+          </li>
+          <li>
+            <strong className="text-ink">Camera snapshots (only if switched on):</strong> when an
+            Independent assessment uses camera proctoring, and only after you agree, we take a small
+            still photo about every 90 seconds and when you leave full screen. Only Nexus reviewers
+            look at them, to check that the work is your own. We don&apos;t analyse your face or use
+            the photos for anything else, and we delete them after 30 days.
+          </li>
+          <li>
             <strong className="text-ink">Career profile (optional):</strong> education (completed
             and in progress), work experience, certifications and licenses, career interests and
             goals, and job preferences such as location, work arrangement and salary range. It is
@@ -384,6 +398,10 @@ export default function PrivacyPage() {
           <li>
             <strong className="text-ink">Company, job listings and talent pools:</strong> until
             deleted, or until the last member of the company deletes their account.
+          </li>
+          <li>
+            <strong className="text-ink">Assessment camera snapshots:</strong> 30 days, then deleted
+            automatically.
           </li>
           <li>
             <strong className="text-ink">Launch waitlist:</strong> until you unsubscribe or ask us

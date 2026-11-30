@@ -11,6 +11,7 @@ import {
   revokeCredential,
 } from '@/lib/assessments/service'
 import { assessmentDeps, handle, readJson, requireReviewer } from '@/lib/assessments/http'
+import { proctoringLevel } from '@/lib/assessments/proctoring'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -20,15 +21,16 @@ type Params = { params: Promise<{ id: string }> }
 /** Everything a reviewer needs to decide: the work, the scores and the signals. */
 export async function GET(_request: Request, { params }: Params) {
   return handle('Review detail', async () => {
-    await requireReviewer()
+    const reviewerId = await requireReviewer()
     const { id } = await params
     const { store } = assessmentDeps()
     const attempt = await store.getAttempt(id)
     if (!attempt) throw new AssessmentError('Attempt not found', 404)
     const def = getAssessment(attempt.slug)
-    const [evaluation, events, credential, appeals, user] = await Promise.all([
+    const [evaluation, events, snapshots, credential, appeals, user] = await Promise.all([
       store.latestEvaluation(id),
       store.listEvents(id),
+      store.listSnapshots(id),
       store.credentialForAttempt(id),
       store.listAppeals({ attemptId: id }),
       prisma.user.findUnique({
@@ -38,6 +40,16 @@ export async function GET(_request: Request, { params }: Params) {
     ])
     const counts: Record<string, number> = {}
     for (const e of events) counts[e.type] = (counts[e.type] ?? 0) + 1
+    // Camera stills are personal: every time a reviewer opens them is recorded.
+    if (snapshots.length > 0) {
+      await store.audit({
+        actor: reviewerId,
+        action: 'proctoring.snapshots.view',
+        targetType: 'assessment_attempt',
+        targetId: id,
+        data: { count: snapshots.length },
+      })
+    }
     return NextResponse.json({
       attempt: {
         id: attempt.id,
@@ -74,6 +86,15 @@ export async function GET(_request: Request, { params }: Params) {
           0,
           ...events.filter((e) => e.type === 'paste').map((e) => Number(e.data.chars) || 0)
         ),
+      },
+      proctoring: {
+        level: proctoringLevel(events),
+        snapshots: snapshots.map((s) => ({
+          id: s.id,
+          reason: s.reason,
+          takenAt: s.takenAt.toISOString(),
+          url: `/api/admin/assessments/${id}/snapshots/${s.id}`,
+        })),
       },
       credential,
       appeals,

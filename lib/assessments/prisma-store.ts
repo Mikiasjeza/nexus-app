@@ -197,6 +197,35 @@ export const prismaAssessmentStore: AssessmentStore = {
     return prisma.attemptEvent.count({ where: { attemptId } })
   },
 
+  async addSnapshot(attemptId, image, reason, at) {
+    const row = await prisma.proctorSnapshot.create({
+      data: { attemptId, image, reason, takenAt: at },
+      select: { id: true, reason: true, takenAt: true },
+    })
+    return { id: row.id, reason: row.reason as 'interval' | 'event', takenAt: row.takenAt }
+  },
+
+  async listSnapshots(attemptId) {
+    const rows = await prisma.proctorSnapshot.findMany({
+      where: { attemptId },
+      orderBy: { takenAt: 'asc' },
+      select: { id: true, reason: true, takenAt: true },
+    })
+    return rows.map((r) => ({
+      id: r.id,
+      reason: r.reason as 'interval' | 'event',
+      takenAt: r.takenAt,
+    }))
+  },
+
+  async getSnapshot(id) {
+    const row = await prisma.proctorSnapshot.findUnique({
+      where: { id },
+      select: { attemptId: true, image: true },
+    })
+    return row ? { attemptId: row.attemptId, image: Buffer.from(row.image) } : null
+  },
+
   async addEvaluation(attemptId, evaluation: StoredEvaluation) {
     await prisma.assessmentEvaluation.create({
       data: {

@@ -8,6 +8,7 @@ import PageHeader from '@/components/Layout/PageHeader'
 import Button from '@/components/UI/Button'
 import Loader from '@/components/UI/Loader'
 import Workspace, { briefTitle, type WorkspaceAdapter } from '@/components/Assessments/Workspace'
+import { LockdownGuard, LockdownPrecheck } from '@/components/Assessments/Lockdown'
 import {
   ApiError,
   assessmentsApi,
@@ -24,7 +25,17 @@ export default function AttemptPage() {
   const [offset, setOffset] = useState(0)
   const [error, setError] = useState<{ message: string; status?: number } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [stream, setStream] = useState<MediaStream | null>(null)
   const events = useRef<IntegrityEvent[]>([])
+  const recordEvent = useCallback((event: IntegrityEvent) => {
+    events.current.push(event)
+  }, [])
+  const sendSnapshot = useCallback(
+    (image: string, reason: 'interval' | 'event') => {
+      assessmentsApi.snapshot(id, image, reason).catch(() => undefined)
+    },
+    [id]
+  )
 
   const accept = useCallback(
     (next: AttemptView) => {
@@ -98,11 +109,15 @@ export default function AttemptPage() {
     }
   }, [id, stage, accept])
 
-  const begin = async () => {
+  const begin = async (camera: MediaStream | null = null) => {
     setBusy(true)
     try {
+      setStream(camera)
       accept(await assessmentsApi.start(id))
     } catch (e) {
+      camera?.getTracks().forEach((t) => t.stop())
+      setStream(null)
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined)
       setError({ message: e instanceof Error ? e.message : 'Could not start' })
     } finally {
       setBusy(false)
@@ -173,7 +188,11 @@ export default function AttemptPage() {
             <li>Each step locks when you submit it. If time runs out, what you saved is graded.</li>
             {view.mode === 'independent' ? (
               <li>
-                Independent: no AI tools and no copying. Pastes and leaving the tab are recorded.
+                Independent: no AI tools and no copying.{' '}
+                {view.proctoring?.lockdown
+                  ? 'It runs full screen under a browser lockdown: pastes from outside are blocked, and leaving full screen or the window is recorded.'
+                  : 'Pastes and leaving the tab are recorded.'}
+                {view.proctoring?.camera && ' The camera stays on and takes snapshots.'}
               </li>
             ) : (
               <li>
@@ -183,14 +202,25 @@ export default function AttemptPage() {
             )}
             <li>Find somewhere quiet. A desktop browser works best.</li>
           </ul>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <Button onClick={begin} isLoading={busy}>
-              Start the clock
-            </Button>
-            <Button variant="ghost" onClick={cancel} disabled={busy}>
-              Not now, cancel
-            </Button>
-          </div>
+          {view.proctoring?.lockdown ? (
+            <>
+              <LockdownPrecheck camera={view.proctoring.camera} busy={busy} onStart={begin} />
+              <div className="mt-4">
+                <Button variant="ghost" onClick={cancel} disabled={busy}>
+                  Not now, cancel
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div className="mt-10 flex flex-wrap gap-3">
+              <Button onClick={() => begin()} isLoading={busy}>
+                Start the clock
+              </Button>
+              <Button variant="ghost" onClick={cancel} disabled={busy}>
+                Not now, cancel
+              </Button>
+            </div>
+          )}
         </div>
       </AppPageShell>
     )
@@ -198,20 +228,36 @@ export default function AttemptPage() {
 
   if (!view.brief || !adapter) return <Loader />
 
+  const workspace = (
+    <Workspace
+      key={view.stage}
+      title={briefTitle(view.brief)}
+      brief={view.brief}
+      initialWork={view.draft}
+      mode={view.mode}
+      deadlineAt={view.deadlineAt}
+      clockOffsetMs={offset}
+      stageMinutes={view.stageMinutes}
+      adapter={adapter}
+    />
+  )
+
   return (
     <AppPageShell>
       <div className="page-shell !pt-0">
-        <Workspace
-          key={view.stage}
-          title={briefTitle(view.brief)}
-          brief={view.brief}
-          initialWork={view.draft}
-          mode={view.mode}
-          deadlineAt={view.deadlineAt}
-          clockOffsetMs={offset}
-          stageMinutes={view.stageMinutes}
-          adapter={adapter}
-        />
+        {view.proctoring?.lockdown ? (
+          <LockdownGuard
+            camera={view.proctoring.camera}
+            stream={stream}
+            onStream={setStream}
+            record={recordEvent}
+            snapshot={sendSnapshot}
+          >
+            {workspace}
+          </LockdownGuard>
+        ) : (
+          workspace
+        )}
       </div>
     </AppPageShell>
   )

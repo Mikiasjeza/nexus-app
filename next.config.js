@@ -140,6 +140,18 @@ const nextConfig = {
           },
         ],
       },
+      {
+        // Camera proctoring (PROCTORING_WEBCAM) needs the camera on the attempt
+        // page only. Later rules win for the same header, so this narrows the
+        // site-wide camera=() above to just these pages.
+        source: '/assessments/attempt/:path*',
+        headers: [
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(self), microphone=(), geolocation=()',
+          },
+        ],
+      },
     ]
   },
 

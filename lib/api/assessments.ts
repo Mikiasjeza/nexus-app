@@ -111,8 +111,26 @@ export type {
 }
 
 export interface IntegrityEvent {
-  type: 'paste' | 'hidden' | 'visible' | 'copy'
+  type:
+    | 'paste'
+    | 'hidden'
+    | 'visible'
+    | 'copy'
+    | 'lockdown'
+    | 'fullscreen-exit'
+    | 'away'
+    | 'paste-blocked'
+    | 'copy-blocked'
+    | 'drop-blocked'
+    | 'multi-screen'
+    | 'camera-off'
   chars?: number
+  /** `lockdown`: whether full screen and the camera were on, and a second screen. */
+  fullscreen?: boolean
+  camera?: boolean
+  extended?: boolean
+  /** `away`: how long the assessment window was left, in milliseconds. */
+  ms?: number
 }
 
 export const assessmentsApi = {
@@ -127,6 +145,8 @@ export const assessmentsApi = {
     post<PracticeRun>(`/api/assessments/attempts/${id}/run`, { work }),
   events: (id: string, events: IntegrityEvent[]) =>
     post<{ accepted: number }>(`/api/assessments/attempts/${id}/events`, { events }),
+  snapshot: (id: string, image: string, reason: 'interval' | 'event') =>
+    post<{ stored: boolean }>(`/api/assessments/attempts/${id}/snapshot`, { image, reason }),
   submit: (id: string, stage: Stage, work: StageWork) =>
     post<AttemptView>(`/api/assessments/attempts/${id}/submit`, { stage, work }),
   timeout: (id: string) => post<AttemptView>(`/api/assessments/attempts/${id}/timeout`),

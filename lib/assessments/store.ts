@@ -75,6 +75,13 @@ export interface AttemptEventRecord {
   at: Date
 }
 
+/** A camera still's metadata; the image itself is fetched one at a time. */
+export interface SnapshotMeta {
+  id: string
+  reason: 'interval' | 'event'
+  takenAt: Date
+}
+
 export interface StoredEvaluation extends EvaluationRecord {
   evaluatedBy: string
 }
@@ -143,6 +150,15 @@ export interface AssessmentStore {
   addEvents(attemptId: string, events: AttemptEventRecord[]): Promise<void>
   listEvents(attemptId: string): Promise<AttemptEventRecord[]>
   countEvents(attemptId: string): Promise<number>
+  /** Camera proctoring stills (only when PROCTORING_WEBCAM=true). */
+  addSnapshot(
+    attemptId: string,
+    image: Buffer,
+    reason: SnapshotMeta['reason'],
+    at: Date
+  ): Promise<SnapshotMeta>
+  listSnapshots(attemptId: string): Promise<SnapshotMeta[]>
+  getSnapshot(id: string): Promise<{ attemptId: string; image: Buffer } | null>
   addEvaluation(attemptId: string, evaluation: StoredEvaluation): Promise<void>
   /** System gradings since a date, with their AI cost and the practice runs they used. */
   costSummary(since: Date): Promise<CostSummary>
@@ -179,6 +195,7 @@ const clone = <T>(value: T): T => structuredClone(value)
 export class MemoryAssessmentStore implements AssessmentStore {
   attempts = new Map<string, AttemptRecord>()
   events = new Map<string, AttemptEventRecord[]>()
+  snapshots = new Map<string, SnapshotMeta & { attemptId: string; image: Buffer }>()
   evaluations = new Map<string, StoredEvaluation[]>()
   credentials = new Map<string, CredentialRecord>()
   appeals = new Map<string, AppealRecord>()
@@ -255,6 +272,23 @@ export class MemoryAssessmentStore implements AssessmentStore {
 
   async countEvents(attemptId: string) {
     return this.events.get(attemptId)?.length ?? 0
+  }
+
+  async addSnapshot(attemptId: string, image: Buffer, reason: SnapshotMeta['reason'], at: Date) {
+    const meta = { id: this.nextId('snap'), reason, takenAt: at }
+    this.snapshots.set(meta.id, { ...meta, attemptId, image: Buffer.from(image) })
+    return { ...meta }
+  }
+
+  async listSnapshots(attemptId: string) {
+    return [...this.snapshots.values()]
+      .filter((s) => s.attemptId === attemptId)
+      .map(({ id, reason, takenAt }) => ({ id, reason, takenAt }))
+  }
+
+  async getSnapshot(id: string) {
+    const s = this.snapshots.get(id)
+    return s ? { attemptId: s.attemptId, image: Buffer.from(s.image) } : null
   }
 
   async addEvaluation(attemptId: string, evaluation: StoredEvaluation) {

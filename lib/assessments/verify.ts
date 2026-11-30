@@ -1,7 +1,8 @@
 /**
  * The public face of a credential: what anyone holding its id may see.
- * Holder name, skill, level, mode, identity level, score and dates. Nothing
- * from the submission, the evaluation or the integrity log.
+ * Holder name, skill, level, mode, identity level, the conditions it was
+ * taken under (browser lockdown, camera), score and dates. Nothing from the
+ * submission, the evaluation or the integrity log itself.
  */
 
 import { prisma } from '@/lib/db'
@@ -11,6 +12,12 @@ import { prismaAssessmentStore } from './prisma-store'
 import { effectiveStatus } from './service'
 import type { CredentialRecord } from './store'
 import type { IdentityAssurance } from './types'
+import {
+  PROCTORING_LABELS,
+  proctoringLevel,
+  SNAPSHOT_EVENT,
+  type ProctoringLevel,
+} from './proctoring'
 
 export const CREDENTIAL_ID_PATTERN = /^NX-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/
 
@@ -39,7 +46,9 @@ export function normaliseCredentialId(raw: string): string {
 export function toPublicCredential(
   credential: CredentialRecord,
   holder: { name: string; profilePath: string | null },
-  now: Date
+  now: Date,
+  /** Null for AI-assisted credentials, where the lockdown doesn't apply. */
+  proctoring: ProctoringLevel | null = null
 ) {
   const def = getAssessment(credential.slug)
   const status = effectiveStatus(credential, now)
@@ -52,6 +61,10 @@ export function toPublicCredential(
     mode: credential.mode,
     modeLabel: MODE_LABELS[credential.mode],
     identity: { level: credential.identityLevel, ...IDENTITY_LABELS[credential.identityLevel] },
+    proctoring:
+      credential.mode === 'independent' && proctoring
+        ? { level: proctoring, ...PROCTORING_LABELS[proctoring] }
+        : null,
     score: credential.score,
     passThreshold: def ? Math.round(def.rubric.passThreshold * 100) : null,
     status,
@@ -95,10 +108,28 @@ export function sampleCredential(now: Date): PublicCredential {
         revokedReason: null,
       },
       { name: 'Sample candidate', profilePath: null },
-      now
+      now,
+      'lockdown'
     ),
     sample: true,
   }
+}
+
+/** The proctoring level of each attempt, from its lockdown and snapshot events. */
+async function proctoringFor(attemptIds: string[]): Promise<Map<string, ProctoringLevel>> {
+  const levels = new Map<string, ProctoringLevel>()
+  if (attemptIds.length === 0) return levels
+  const rows = await prisma.attemptEvent.findMany({
+    where: { attemptId: { in: attemptIds }, type: { in: ['lockdown', SNAPSHOT_EVENT] } },
+    select: { attemptId: true, type: true, data: true },
+  })
+  for (const id of attemptIds) {
+    const events = rows
+      .filter((r) => r.attemptId === id)
+      .map((r) => ({ type: r.type, data: (r.data ?? {}) as Record<string, unknown> }))
+    levels.set(id, proctoringLevel(events))
+  }
+  return levels
 }
 
 export async function publicCredential(rawId: string): Promise<PublicCredential | null> {
@@ -113,10 +144,12 @@ export async function publicCredential(rawId: string): Promise<PublicCredential 
     select: { name: true, publicProfile: true, shareableId: true },
   })
   if (!user) return null
+  const levels = await proctoringFor([credential.attemptId])
   return toPublicCredential(
     credential,
     { name: user.name, profilePath: user.publicProfile ? `/share/${user.shareableId}` : null },
-    now
+    now,
+    levels.get(credential.attemptId) ?? 'none'
   )
 }
 
@@ -124,7 +157,9 @@ export async function publicCredential(rawId: string): Promise<PublicCredential 
 export async function liveCredentials(userId: string): Promise<PublicCredential[]> {
   const now = new Date()
   const all = await prismaAssessmentStore.listCredentials(userId)
-  return all
-    .filter((c) => effectiveStatus(c, now) === 'ACTIVE')
-    .map((c) => toPublicCredential(c, { name: '', profilePath: null }, now))
+  const live = all.filter((c) => effectiveStatus(c, now) === 'ACTIVE')
+  const levels = await proctoringFor(live.map((c) => c.attemptId))
+  return live.map((c) =>
+    toPublicCredential(c, { name: '', profilePath: null }, now, levels.get(c.attemptId) ?? 'none')
+  )
 }
