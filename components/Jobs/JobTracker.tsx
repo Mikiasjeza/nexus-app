@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { takeJson } from '@/lib/client/prefetch'
 import { formatDistanceToNowStrict } from 'date-fns'
 import Button from '@/components/UI/Button'
 
@@ -47,15 +48,19 @@ export default function JobTracker() {
   const [draft, setDraft] = useState({ title: '', company: '', url: '', status: 'applied' })
   const [notesOpen, setNotesOpen] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (first = false) => {
     try {
-      setJobs((await call('/api/jobs/tracker', 'GET')).jobs)
+      // The first load can use a request the page started early; reloads fetch fresh.
+      const data = first
+        ? await takeJson<{ jobs: Tracked[] }>('/api/jobs/tracker')
+        : await call('/api/jobs/tracker', 'GET')
+      setJobs(data.jobs)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load')
     }
   }, [])
   useEffect(() => {
-    load()
+    load(true)
   }, [load])
 
   const update = async (id: string, patch: Partial<Tracked>) => {
