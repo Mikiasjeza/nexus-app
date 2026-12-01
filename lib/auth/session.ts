@@ -46,8 +46,30 @@ export async function getSessionUserId(): Promise<string | null> {
   const isExpired = Boolean(session && session.expiresAt < new Date())
   if (!session || isExpired) return null
   // Pre-launch mode: only admins, the allowlist and paying customers are signed in.
-  if (prelaunchEnabled() && !(await hasPrelaunchAccess(session.userId))) return null
+  if (prelaunchEnabled() && !(await cachedPrelaunchAccess(session.userId))) return null
   return session.userId
+}
+
+/**
+ * hasPrelaunchAccess takes several database trips and every signed-in request
+ * asks it, so each server instance remembers the answer for a minute. A change
+ * (a new payment, an allowlist edit) shows within that minute.
+ */
+const ACCESS_TTL_MS = 60_000
+const accessCache = new Map<string, { ok: boolean; at: number }>()
+
+async function cachedPrelaunchAccess(userId: string): Promise<boolean> {
+  const hit = accessCache.get(userId)
+  if (hit && Date.now() - hit.at < ACCESS_TTL_MS) return hit.ok
+  const ok = await hasPrelaunchAccess(userId)
+  if (accessCache.size >= 1000) accessCache.clear()
+  accessCache.set(userId, { ok, at: Date.now() })
+  return ok
+}
+
+/** For tests. */
+export function clearPrelaunchAccessCache() {
+  accessCache.clear()
 }
 
 /** Admin, allowlisted, or a live paid subscription (personal or through their company). */

@@ -16,6 +16,7 @@ import RecentChecks from '@/components/Dashboard/RecentChecks'
 import VerifiedGrowth from '@/components/Dashboard/VerifiedGrowth'
 import MonthCalendar from '@/components/UI/MonthCalendar'
 import CareerSection from '@/components/Dashboard/CareerSection'
+import { prefetchJson } from '@/lib/client/prefetch'
 
 /**
  * Candidate dashboard: the one thing to do next, then where things stand
@@ -44,6 +45,9 @@ export default function DashboardPage() {
   }, [router])
 
   useEffect(() => {
+    // The career section renders after the summary; start its data now, in parallel.
+    prefetchJson('/api/career/readiness')
+    prefetchJson('/api/jobs/tracker')
     load()
     authApi
       .getCurrentUser()

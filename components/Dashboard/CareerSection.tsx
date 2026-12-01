@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import JobTracker from '@/components/Jobs/JobTracker'
+import { takeJson } from '@/lib/client/prefetch'
 
 type Readiness = {
   target: string | null
@@ -53,8 +54,7 @@ export default function CareerSection() {
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    fetch('/api/career/readiness', { credentials: 'include' })
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
+    takeJson<Readiness>('/api/career/readiness')
       .then(setR)
       .catch(() => setFailed(true))
   }, [])

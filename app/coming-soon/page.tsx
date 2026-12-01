@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { headers } from 'next/headers'
+import { after } from 'next/server'
 import NexusLogo from '@/components/UI/NexusLogo'
 import Reveal from '@/components/Launch/Reveal'
 import Countdown from '@/components/Launch/Countdown'
@@ -81,7 +82,8 @@ export default async function ComingSoonPage({
 }) {
   const params = await searchParams
   const ua = (await headers()).get('user-agent') || ''
-  if (!BOT.test(ua) && !params.waitlist) await recordView()
+  // Counted after the page is sent, so a sleeping database never delays it.
+  if (!BOT.test(ua) && !params.waitlist) after(() => recordView())
 
   const status = typeof params.waitlist === 'string' ? STATUS[params.waitlist] : undefined
   const source = cleanSource(params.utm_source ?? params.ref)

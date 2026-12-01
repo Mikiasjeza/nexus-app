@@ -1,15 +1,10 @@
 import type { User } from '../types'
 import { fetchApi } from './fetcher'
+import { loadSessionUser } from '../hooks/useUser'
 
 export const authApi = {
-  getCurrentUser: async (): Promise<User | null> => {
-    try {
-      const data = await fetchApi<{ user: User | null }>('/api/auth/session')
-      return data.user
-    } catch {
-      return null
-    }
-  },
+  /** Shares the one session request the header and other components already make. */
+  getCurrentUser: (): Promise<User | null> => loadSessionUser(),
 
   /** Signs in; resolves to { twoFactorRequired: true } when a code is needed next. */
   login: async (
