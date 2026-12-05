@@ -1,8 +1,5 @@
 import { ImageResponse } from 'next/og'
-import { CELL_RADIUS, MARK_CELLS, MARK_VIEWBOX } from './nexus-mark'
-
-/** Accent cell colour in images, where CSS variables aren't available. */
-export const MARK_ACCENT = '#fe7141'
+import { CELL_RADIUS, MARK_ACCENT, MARK_CELLS, MARK_VIEWBOX } from './nexus-mark'
 
 /** The mark in white on a black square, as a PNG of the given size. */
 export function renderNexusIcon(size: number) {

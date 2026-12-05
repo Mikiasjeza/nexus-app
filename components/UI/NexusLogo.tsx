@@ -1,4 +1,4 @@
-import { CELL_RADIUS, MARK_CELLS, MARK_VIEWBOX } from '@/lib/brand/nexus-mark'
+import { CELL_RADIUS, MARK_ACCENT, MARK_CELLS, MARK_VIEWBOX } from '@/lib/brand/nexus-mark'
 
 type NexusLogoProps = {
   /** Height of the logo in px; the mark and the word scale with it. */
@@ -7,7 +7,7 @@ type NexusLogoProps = {
 }
 
 /**
- * The logo: the pixel-N mark in the page's ink with one verified-colour cell,
+ * The logo: the pixel-N mark in the page's ink with one violet (verified) cell,
  * followed by "nexus". Light on a dark page, dark on a light one.
  * Decorative wrapper only: links go outside.
  */
@@ -27,7 +27,7 @@ export default function NexusLogo({ size = 48, className = '' }: NexusLogoProps)
             width={c.size}
             height={c.size}
             rx={CELL_RADIUS}
-            className={c.accent ? 'fill-verified' : 'fill-current'}
+            fill={c.accent ? MARK_ACCENT : 'currentColor'}
           />
         ))}
       </svg>
