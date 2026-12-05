@@ -1,9 +1,18 @@
 /**
- * The Nexus mark: a solid, square-cut N. One closed shape, so it stays crisp
- * from a 16px favicon to a poster, on any background.
+ * The Nexus mark: an N built from rounded square cells, one cell per proven
+ * skill. The top-right cell is the accent ("verified"). Drawn on a 64×64 grid.
  */
 
-export const MARK_VIEWBOX = '0 0 80 80'
+export const MARK_VIEWBOX = '0 0 64 64'
 
-/** Two stems and a diagonal of the same weight, as a single outline. */
-export const MARK_PATH = 'M12 10H29L51 43V10H68V70H51L29 37V70H12Z'
+const PATTERN = ['X...X', 'XX..X', 'X.X.X', 'X..XX', 'X...X']
+const STEP = 13.25
+const CELL = 11
+export const CELL_RADIUS = 2.5
+
+/** Every filled cell; `accent` marks the verified one. */
+export const MARK_CELLS = PATTERN.flatMap((row, y) =>
+  [...row].flatMap((c, x) =>
+    c === 'X' ? [{ x: x * STEP, y: y * STEP, size: CELL, accent: x === 4 && y === 0 }] : []
+  )
+)
