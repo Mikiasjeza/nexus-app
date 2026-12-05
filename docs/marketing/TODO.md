@@ -30,6 +30,15 @@ Updated 2026-12-05. ✅ done · 🤖 Claude does it (scheduled or on request) ·
 - 🤖 Friday check: waitlist sign-ups by source (Admin → Waitlist)
 - 🤖 Optional: switch the site's orange accents to violet
 
+## Ideas from the competitor report
+
+- 🤖 Post: "A badge says you finished a course. Proof shows you can do the job." (goes in the next weekly kit)
+- 🤖 Post: "Employers now say they ignore AI résumés. So what do they look at?" (next weekly kit)
+- 🤖 Waitlist offer: "Prove one skill free" for job seekers (site copy change, pull request)
+- 🤖 One page per skill for Google search, e.g. "Prove your SQL skills" (after launch)
+- 🤖 Comparison pages: "Nexus vs. Credly badges", "Nexus vs. TestGorilla" (after launch)
+- 🙋 Optional: free Scrape Creators account so Claude can see competitors' actual ads
+
 ## Done
 
 - ✅ Competitor report (TestGorilla, HackerRank, Coderbyte, Credly): `docs/marketing/competitors/2026-12-competitor-report.md`
