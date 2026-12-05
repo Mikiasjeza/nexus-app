@@ -2,10 +2,14 @@
 
 Updated 2026-12-05. ✅ done · 🤖 Claude does it (scheduled or on request) · 🙋 needs you
 
+## Runs on its own in the cloud (computer can be off)
+
+- 🤖 **Mondays 8:00 AM:** next week's content kit (research, posts, images, captions) in `docs/marketing/kit/`, opened as a pull request and merged when checks pass. Nothing is posted.
+- 🤖 **Every day 9:00 AM:** merge any pull request whose checks all passed (never one that needs a database migration).
+
 ## Runs on its own (computer on, Claude app open)
 
 - 🤖 **Weekdays 10:00:** LinkedIn connect with the right people (max 15/day, no messages). Log: `docs/marketing/linkedin-connections.md`
-- 🤖 **Mondays 8:00:** next week's content kit (research, posts, images, captions). Saved to `docs/marketing/kit/`. Nothing is posted.
 
 ## Needs you (quick)
 
@@ -13,7 +17,6 @@ Updated 2026-12-05. ✅ done · 🤖 Claude does it (scheduled or on request) ·
 - 🙋 Add profile photo on Instagram (`nexus-profile-1080.png`)
 - 🙋 Instagram app: Edit profile → Links → add `https://nexusverified.com/?utm_source=instagram`
 - 🙋 Finish TikTok sign-up (password + email code), then tell Claude "username"
-- 🙋 Sign in to GitHub in the browser pane so Claude can open the logo pull request, then merge it
 - 🙋 Send your LinkedIn profile to people you know (real connections unlock the Company Page)
 - 🙋 Say which post to publish first (Claude shows it, you OK it)
 - 🙋 Film the 2 short videos (scripts in `kit/week-2026-12/captions.md`)
@@ -33,4 +36,4 @@ Updated 2026-12-05. ✅ done · 🤖 Claude does it (scheduled or on request) ·
 - ✅ Instagram @nexus.verified: business account, bio
 - ✅ New logo (pixel N, violet), banner, profile photo files
 - ✅ Week 1 content kit: 3 posts, 7-slide PROOF carousel, captions, video scripts
-- ✅ Site logo updated on branch `feat/pixel-logo` (pull request still to open)
+- ✅ Site logo updated: pull request #42 (merges automatically when checks pass)
