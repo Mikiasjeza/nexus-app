@@ -41,6 +41,7 @@ Updated 2026-12-05. ✅ done · 🤖 Claude does it (scheduled or on request) ·
 
 ## Done
 
+- ✅ Market research + what-to-post guide: `docs/marketing/research/2026-12-market-research.md`
 - ✅ Competitor report (TestGorilla, HackerRank, Coderbyte, Credly): `docs/marketing/competitors/2026-12-competitor-report.md`
 
 - ✅ LinkedIn profile: headline, About, skills, Featured, experience, website, URL linkedin.com/in/nexusverified
