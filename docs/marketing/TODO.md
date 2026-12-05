@@ -23,6 +23,8 @@ Updated 2026-12-05. ✅ done · 🤖 Claude does it (scheduled or on request) ·
 
 ## Claude does next (when you ask)
 
+- 🙋→🤖 ElevenLabs voiceovers: make a free account, paste the API key, Claude connects it (see `docs/marketing/tools.md`)
+
 - 🤖 Post the approved posts to LinkedIn / Instagram (one at a time, after your OK)
 - 🤖 Set up TikTok profile (name, bio, logo instructions) once you're in
 - 🤖 ManyChat: auto-DM the PROOF checklist on Instagram (free plan)
