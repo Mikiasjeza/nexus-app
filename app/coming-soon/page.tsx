@@ -114,7 +114,12 @@ export default async function ComingSoonPage({
             </Reveal>
             <Reveal delay={120} className="self-end">
               <div id="waitlist" className="scroll-mt-8">
-                <p className="mb-4 font-medium">Be first in when we open.</p>
+                <p className="font-medium">
+                  Free for job seekers. Prove your first skill on day one.
+                </p>
+                <p className="mb-4 mt-1 text-sm text-ink-muted">
+                  Join the waitlist and be first in when we open.
+                </p>
                 {status && (
                   <p
                     role="status"
