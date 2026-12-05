@@ -32,6 +32,8 @@ Updated 2026-12-05. ✅ done · 🤖 Claude does it (scheduled or on request) ·
 
 ## Done
 
+- ✅ Competitor report (TestGorilla, HackerRank, Coderbyte, Credly): `docs/marketing/competitors/2026-12-competitor-report.md`
+
 - ✅ LinkedIn profile: headline, About, skills, Featured, experience, website, URL linkedin.com/in/nexusverified
 - ✅ Instagram @nexus.verified: business account, bio
 - ✅ New logo (pixel N, violet), banner, profile photo files
