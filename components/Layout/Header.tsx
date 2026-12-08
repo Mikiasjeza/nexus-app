@@ -64,9 +64,10 @@ const employerNav = [
 ]
 
 // A nav cell: full bar height, divided from its neighbours by a rule, filling lavender on hover.
+// Below xl the cells stay tight (px-3) so the bar fits on one line at 1024px.
 const navLinkClass = (active: boolean) =>
   clsx(
-    'inline-flex h-12 items-center border-l border-rule px-4 text-[0.9375rem] font-medium tracking-[-0.02em] transition-colors duration-150 xl:px-5',
+    'inline-flex h-12 items-center border-l border-rule px-3 text-[0.9375rem] font-medium tracking-[-0.02em] transition-colors duration-150 xl:px-5',
     active ? 'bg-ink text-ground' : 'text-ink hover:bg-lavender hover:text-[#0b0b0b]'
   )
 
@@ -157,7 +158,13 @@ export default function Header() {
     <header className="fixed inset-x-0 top-0 z-50 border-b border-rule bg-ground">
       <nav aria-label="Primary" className="flex h-12 items-stretch justify-between">
         <div className="flex items-stretch">
-          <Link href={homeHref} className="flex" aria-label="Nexus home">
+          {/* Left padding is the page gutter (.page-shell), so the mark lines up with the
+              content. Right padding from sm up, where the CTA or company name sits beside it. */}
+          <Link
+            href={homeHref}
+            className="flex pl-[clamp(1rem,2vw,1.25rem)] sm:pr-[clamp(1rem,2vw,1.25rem)]"
+            aria-label="Nexus home"
+          >
             <NexusLogo size={48} />
           </Link>
           {marketing && !userLoading && !user && (
