@@ -156,7 +156,12 @@ export default function Header() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-rule bg-ground">
-      <nav aria-label="Primary" className="flex h-12 items-stretch justify-between">
+      {/* The bar spans the window; its contents sit in the page column (.page-shell, 90rem),
+          so on wide screens the mark still lines up with the content below. */}
+      <nav
+        aria-label="Primary"
+        className="mx-auto flex h-12 max-w-[90rem] items-stretch justify-between"
+      >
         <div className="flex items-stretch">
           {/* Left padding is the page gutter (.page-shell), so the mark lines up with the
               content. Right padding from sm up, where the CTA or company name sits beside it. */}
