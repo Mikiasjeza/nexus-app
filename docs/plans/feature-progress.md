@@ -38,7 +38,7 @@ Most blocks add tables or columns, and production migrations are the owner's to 
 
 ## Waiting on the owner
 
-- Nothing yet.
+- Connect GitHub for Claude's cloud runs. The first builder run (8 December) stopped with "Claude doesn't have GitHub access to Mikiasjeza/nexus-app". Fix: install the Claude GitHub App on the nexus-app repo at https://github.com/apps/claude/installations/select_target, or reconnect GitHub at https://claude.ai/customize/connectors.
 
 ## Rules for anyone building this
 
