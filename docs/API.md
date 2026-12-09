@@ -70,11 +70,16 @@ Get all skills for the authenticated user.
     "category": "Technical Skills",
     "progress": 85,
     "verified": true,
+    "publicId": "0123456789ab",
+    "verifiedAt": "2024-01-09T00:00:00.000Z",
+    "employerViews": 2,
     "createdAt": "2024-01-01T00:00:00.000Z",
     "updatedAt": "2024-01-10T00:00:00.000Z"
   }
 ]
 ```
+
+`publicId` is the id of the skill's public page, `/v/{publicId}`. The page exists only while the skill is verified, public and published and the passport is public. `employerViews` counts the different employers who opened that page.
 
 ### POST /api/skills
 
@@ -109,6 +114,24 @@ Update a skill.
 ### DELETE /api/skills/:id
 
 Delete a skill.
+
+## Public verified-skill pages
+
+### GET /v/:publicId
+
+Server-rendered page for a verified skill: the holder's name, the skill, its level, the verified date and the date it stops counting (12 months later). Evidence and the AI's reasoning are not shown. Answers "not found" unless the skill is verified, public and published and the holder's passport is public. Not indexed by search engines (`noindex`).
+
+### GET /v/:publicId/badge.png
+
+The downloadable 600×600 badge. 404 when there is no page.
+
+### GET /v/:publicId/opengraph-image
+
+The 1200×630 link-preview card (name and skill only).
+
+### POST /api/v/:publicId/view
+
+Public. Counts one view of the page and always answers `204`. Stores the skill, the viewing company when the viewer is signed in as an employer, and the date; no IP address. The holder gets at most one bell notification per company per day. Limited to 10 counted views per address per hour.
 
 ## Authentication API
 

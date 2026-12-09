@@ -148,8 +148,16 @@ export async function verifySkill(options: {
     })
 
     const verifiedChanged = decision.verified !== skill.verified
+    // Every passing check renews the verified date (verifications last 12 months).
+    if (decision.verified) {
+      await tx.skill.update({
+        where: { id: skillId },
+        data: { verified: true, verifiedAt: analysis.createdAt },
+      })
+    } else if (verifiedChanged) {
+      await tx.skill.update({ where: { id: skillId }, data: { verified: false } })
+    }
     if (verifiedChanged) {
-      await tx.skill.update({ where: { id: skillId }, data: { verified: decision.verified } })
       await tx.skillHistory.create({
         data: {
           skillId,
