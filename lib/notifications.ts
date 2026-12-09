@@ -12,6 +12,8 @@ export type NotificationType =
   | 'applied'
   | 'message'
   | 'job_alert'
+  | 'employee_invite'
+  | 'employee_joined'
 
 export type NotificationInput = {
   type: NotificationType

@@ -147,6 +147,12 @@ export default function EmployerDashboardPage() {
               <Link href="/employer/jobs" className="button-base button-secondary min-h-11 px-5">
                 Post a role
               </Link>
+              <Link
+                href="/employer/employees"
+                className="button-base button-secondary min-h-11 px-5"
+              >
+                Invite employees
+              </Link>
             </>
           }
         />
