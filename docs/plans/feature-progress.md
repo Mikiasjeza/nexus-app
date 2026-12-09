@@ -36,6 +36,7 @@ Most blocks add tables or columns, and production migrations are the owner's to 
 9. **Expiry:** skill verifications last 12 months, with reminders by bell and email 30 days before and on the day. Assessment credentials stay at 24 months.
 10. **Candidate notifications:** bell as today, plus an optional email summary that is off by default.
 11. **Block 0 details:** `Skill.publicId` is set by the database (12 hex characters from a random UUID), so every existing row and every create path gets one without code changes. A verified skill with no AI check on record gets `verifiedAt` from its last update, so every verified skill has a date and expires like the rest. Pool members copied from `candidateIds` keep the array order, carry the pool's last update as their date and have no `addedBy`. `EmailPreference` already holds the candidate email-summary switch for block 9 (`notificationEmails`, off by default), so block 9 needs no migration.
+12. **Between the migration and the code:** after the owner runs the block 0 migration, the live site keeps running today's code for a while. Until block 3 ships, pool saves go only to `TalentPool.candidateIds`; until a block sets `verifiedAt`, newly verified skills get none. So block 3 also reads ids that are in `candidateIds` but not yet in `TalentPoolCandidate` (and copies them in), and the first block that sets or reads `verifiedAt` fills it in code for verified skills that have none, from their last AI check. No second migration.
 
 ## Waiting on the owner
 
