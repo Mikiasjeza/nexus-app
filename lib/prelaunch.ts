@@ -56,7 +56,7 @@ const PUBLIC_EXACT = new Set([
 
 const PUBLIC_PREFIXES = [
   '/icon/', // browser tab icons (/icon/32, /icon/192, /icon/512)
-  '/.well-known/', // security.txt
+  '/.well-known/', // security.txt, did.json (Open Badges issuer key)
   '/monitoring', // Sentry tunnel
   '/_vercel/', // Vercel Web Analytics
   '/api/auth/', // login, register, OAuth callbacks, 2FA, password reset
@@ -64,7 +64,7 @@ const PUBLIC_PREFIXES = [
   '/coming-soon/', // its share image
   '/api/waitlist/', // Coming Soon waitlist: join, confirm, unsubscribe
   '/api/jobs/alerts/unsubscribe', // one-click unsubscribe links in emails
-  '/v/', // verified-skill pages people put on their resumes (block 1)
+  '/v/', // verified-skill pages people put on their resumes (block 1) and their Open Badges (block 8)
   '/api/v/', // their view count
 ]
 

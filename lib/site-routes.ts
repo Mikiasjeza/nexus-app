@@ -47,7 +47,7 @@ export const KNOWN_TOP_SEGMENTS = new Set([
   'robots.txt',
   'sitemap.xml',
   // served outside app/
-  '.well-known', // app/.well-known (security.txt)
+  '.well-known', // app/.well-known (security.txt, did.json for Open Badges)
   'monitoring', // Sentry tunnel
   '_vercel', // Vercel Web Analytics
   '_next', // Next.js assets

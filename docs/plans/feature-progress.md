@@ -44,6 +44,12 @@ Most blocks add tables or columns, and production migrations are the owner's to 
 - Block 1 ([#53](https://github.com/Mikiasjeza/nexus-app/pull/53)) needs nothing extra: it uses block 0's tables, so it merges once #52 is merged. No new environment variables.
 - Optional, only when you want to change a price (block 2): create a new Stripe Price, then set `NEXT_PUBLIC_PLAN_PRICE_<TIER>_CENTS` (Config) and `STRIPE_<TIER>_PRICE_ID` (Config) and redeploy (docs/BILLING.md, "Changing a price"). New employer tiers wait until you name them and set their prices.
 
+- Block 8 (Open Badges, [#60](https://github.com/Mikiasjeza/nexus-app/pull/60)), whenever you want the "Download Open Badge" button: run this one command on your computer, then add the two printed values in Vercel and redeploy. `OB_ISSUER_PRIVATE_KEY` is type **Secret**, `OB_ISSUER_KEY_ID` is type **Config**. Until then the site works as now and the button is hidden. Details in `docs/OPEN_BADGES.md`.
+
+  ```bash
+  node -e "const c=require('crypto');const k=c.generateKeyPairSync('ed25519');console.log('OB_ISSUER_PRIVATE_KEY='+k.privateKey.export({type:'pkcs8',format:'der'}).toString('base64'));console.log('OB_ISSUER_KEY_ID=key-'+new Date().toISOString().slice(0,7))"
+  ```
+
 ## Rules for anyone building this
 
 - One block per pull request (block 6 may be two). Branch names: `feat/plan-schema` for block 0, `feat/plan-b<N>-<short-name>` for the rest. The pull request base is always `main`. Merge commits only, never squash or rebase. Never push to `main`, never force-push.
