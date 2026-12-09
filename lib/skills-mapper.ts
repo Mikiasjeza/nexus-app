@@ -10,6 +10,7 @@ import type {
   Activity as PrismaActivity,
 } from '@prisma/client'
 import { normalizeSkillCategory } from './skills-taxonomy'
+import { isVerificationLive } from '@/lib/skills/expiry'
 
 type PrismaSkillWithRelations = PrismaSkill & {
   evidence: Evidence[]
@@ -28,7 +29,10 @@ export function mapSkill(s: PrismaSkillWithRelations): Skill {
     createdAt: s.createdAt.toISOString(),
     updatedAt: s.updatedAt.toISOString(),
     tags: s.tags,
-    verified: s.verified,
+    // Verifications last 12 months: an expired one no longer counts (lib/skills/expiry.ts).
+    verified: isVerificationLive(s),
+    publicId: s.publicId,
+    verifiedAt: s.verifiedAt?.toISOString() ?? undefined,
     order: s.order,
     visibility: (s.visibility as 'public' | 'private') || 'public',
     status: (s.status as 'draft' | 'published') || 'published',

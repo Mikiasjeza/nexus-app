@@ -286,7 +286,18 @@ function SkillRows({ skills }: { skills: Skill[] }) {
           <span
             className={`text-sm md:text-right ${skill.verified ? 'text-verified-ink' : 'text-ink-faint'}`}
           >
-            {skill.verified ? 'Verified' : 'Not verified yet'}
+            {skill.verified && skill.publicId ? (
+              <Link
+                href={`/v/${skill.publicId}`}
+                className="underline decoration-verified/40 underline-offset-4 hover:decoration-verified"
+              >
+                Verified<span className="sr-only">: see the {skill.name} skill page</span>
+              </Link>
+            ) : skill.verified ? (
+              'Verified'
+            ) : (
+              'Not verified yet'
+            )}
           </span>
           {skill.description && (
             <p className="text-sm leading-relaxed text-ink-muted md:col-span-3">

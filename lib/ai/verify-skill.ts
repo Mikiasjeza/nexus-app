@@ -13,6 +13,7 @@ import { checkAiAnalysisQuota } from '@/lib/plan-usage'
 import { normalizeSkillCategory } from '@/lib/skills-taxonomy'
 import { describeGitHubRepository } from '@/lib/integrations/github-evidence'
 import { alertSavedCandidate } from '@/lib/employer/alerts'
+import { describeLink, detectPlatform } from '@/lib/integrations/link-evidence'
 import { aiClient } from './client'
 import { decideVerification, type EvidenceInput } from './verification'
 
@@ -76,6 +77,39 @@ async function enrichGitHubLinks(
   )
 }
 
+const MAX_LINK_LOOKUPS = 3
+
+/**
+ * Replace design, data and writing links (Figma, Behance, Dribbble, Kaggle,
+ * Medium, Substack, blogs) with what the page shows, plus whether the
+ * submitter proved they own that account (plan block 7).
+ */
+async function enrichOtherLinks(
+  evidence: EvidenceInput[],
+  userId: string
+): Promise<EvidenceInput[]> {
+  const isReadable = (item: EvidenceInput) =>
+    item.type === 'link' && !item.platformCheck && detectPlatform(item.metadata?.url ?? '') !== null
+  if (!evidence.some(isReadable)) return evidence
+
+  const profiles = await prisma.verifiedProfile.findMany({
+    where: { userId, verifiedAt: { not: null } },
+    select: { platform: true, url: true, verifiedAt: true },
+  })
+
+  let lookups = 0
+  return Promise.all(
+    evidence.map(async (item) => {
+      if (!isReadable(item) || lookups >= MAX_LINK_LOOKUPS) return item
+      lookups += 1
+      const link = await describeLink(item.metadata!.url!, profiles)
+      if (!link) return item
+      const note = item.content.trim() ? `Submitter's note: ${item.content.trim()}\n\n` : ''
+      return { ...item, content: `${note}${link.details}`, platformCheck: link.ownership }
+    })
+  )
+}
+
 export type VerifySkillOutcome =
   | {
       status: 'assessed'
@@ -127,7 +161,7 @@ export async function verifySkill(options: {
     skill.name,
     normalizeSkillCategory(skill.category),
     skill.level,
-    await enrichGitHubLinks(evidence, userId)
+    await enrichOtherLinks(await enrichGitHubLinks(evidence, userId), userId)
   )
   const decision = decideVerification(result, skill.level, evidence)
   const explanation = [result.explanation, ...decision.reasons].join(' ')
@@ -149,8 +183,16 @@ export async function verifySkill(options: {
     })
 
     const verifiedChanged = decision.verified !== skill.verified
+    // Every passing check renews the verified date (verifications last 12 months).
+    if (decision.verified) {
+      await tx.skill.update({
+        where: { id: skillId },
+        data: { verified: true, verifiedAt: analysis.createdAt },
+      })
+    } else if (verifiedChanged) {
+      await tx.skill.update({ where: { id: skillId }, data: { verified: false } })
+    }
     if (verifiedChanged) {
-      await tx.skill.update({ where: { id: skillId }, data: { verified: decision.verified } })
       await tx.skillHistory.create({
         data: {
           skillId,

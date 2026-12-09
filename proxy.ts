@@ -31,6 +31,8 @@ const PUBLIC_PATHS = [
   '/pricing',
   '/employers', // Public page for the hiring side
   '/employer/invite', // Team invite link; signed-out visitors are offered sign-in
+  '/employee-invite', // Employee invite link (block 4); signed-out visitors are offered sign-in
+  '/api/employee-invite', // Reads an invite by its token; accepting checks the session itself
   '/terms',
   '/privacy',
   '/cookies',
@@ -52,6 +54,8 @@ const PUBLIC_PATHS = [
   '/assessments', // Catalog, details and practice rounds (attempts are below)
   '/verify', // Public credential checks
   '/api/verify/',
+  '/v/', // Public verified-skill pages, their badge and preview card
+  '/api/v/', // View count for those pages
   '/api/assessments', // Each route checks its own auth and answers 401 as JSON
   '/api/health',
   '/api/version',
