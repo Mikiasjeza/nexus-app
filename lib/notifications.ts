@@ -14,6 +14,7 @@ export type NotificationType =
   | 'job_alert'
   | 'pool_alert'
   | 'skill_view'
+  | 'skill_expiry'
 
 export type NotificationInput = {
   type: NotificationType
