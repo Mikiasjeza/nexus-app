@@ -14,6 +14,24 @@ export interface EvidenceInput {
   }
 }
 
+/** Follow-up questions after a passing check (block 6, decision 5). Mirrors lib/ai/follow-up.ts. */
+export interface FollowUpView {
+  analysisId: string
+  status: 'pending' | 'answered' | 'expired'
+  questions: Array<{ id: string; question: string }>
+  answers: Array<{ id: string; answer: string }>
+  passed: boolean | null
+  score: number | null
+  explanation: string | null
+  expiresAt: string
+  answeredAt: string | null
+}
+
+export interface FollowUpAnswerResponse {
+  success: boolean
+  data: { followUp: FollowUpView; verified: boolean; verifiedChanged: boolean }
+}
+
 export interface AnalyzeRequest {
   skillId: string
   skillName: string
@@ -37,6 +55,7 @@ export interface AnalyzeResponse {
     model: string
     verified: boolean
     createdAt: string
+    followUp?: FollowUpView | null
   }
 }
 
@@ -54,6 +73,7 @@ export interface AnalysisHistoryItem {
   model: string
   verified: boolean
   createdAt: string
+  followUp?: FollowUpView | null
 }
 
 export interface AnalysisHistoryResponse {
@@ -116,6 +136,15 @@ export const aiApi = {
     return response.data
   },
 
+  answerFollowUp: async (
+    analysisId: string,
+    answers: Array<{ id: string; answer: string }>
+  ): Promise<FollowUpAnswerResponse> => {
+    return fetchApi<FollowUpAnswerResponse>(
+      `/api/ai/analyze/${encodeURIComponent(analysisId)}/follow-up`,
+      { method: 'POST', body: JSON.stringify({ answers }) }
+    )
+  },
   chatCareerCoach: async (message: string): Promise<CareerChatResponse> => {
     return fetchApi<CareerChatResponse>('/api/ai/chat', {
       method: 'POST',

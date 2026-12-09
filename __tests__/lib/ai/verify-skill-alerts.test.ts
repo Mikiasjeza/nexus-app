@@ -8,6 +8,7 @@ jest.mock('@/lib/db', () => {
   const prisma = {
     skill: { findFirst: jest.fn(), update: jest.fn() },
     aIAnalysis: { create: jest.fn() },
+    verificationFollowUp: { updateMany: jest.fn(), create: jest.fn() },
     skillHistory: { create: jest.fn() },
     activity: { create: jest.fn() },
     oAuthConnection: { findUnique: jest.fn(async () => null) },

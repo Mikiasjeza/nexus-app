@@ -18,6 +18,7 @@ export type NotificationType =
   | 'employee_joined'
   | 'skill_view'
   | 'skill_expiry'
+  | 'skill_follow_up'
 
 export type NotificationInput = {
   type: NotificationType

@@ -15,6 +15,7 @@ import { rateLimit } from '@/lib/utils/rateLimit'
 import { dbErrorResponse } from '@/lib/db-error'
 import { z } from 'zod'
 import { env } from '@/lib/config/env'
+import { toFollowUpView } from '@/lib/ai/follow-up'
 
 export const dynamic = 'force-dynamic'
 // AI assessment with reasoning can take longer than the platform default.
@@ -71,6 +72,7 @@ export async function GET(request: NextRequest) {
             verified: true,
           },
         },
+        followUp: true,
       },
       orderBy: { createdAt: 'desc' },
       take: limit,
@@ -91,6 +93,7 @@ export async function GET(request: NextRequest) {
         model: analysis.model,
         verified: analysis.skill.verified,
         createdAt: analysis.createdAt.toISOString(),
+        followUp: analysis.followUp ? toFollowUpView(analysis.followUp) : null,
       })),
     })
   } catch (e) {
@@ -169,6 +172,7 @@ export async function POST(request: NextRequest) {
         model: outcome.model,
         verified: outcome.verified,
         createdAt: outcome.createdAt,
+        followUp: outcome.followUp,
       },
     })
   } catch (e) {
