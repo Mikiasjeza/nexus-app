@@ -65,6 +65,8 @@ export interface PlanLimits {
   openJobs: number
   /** Company accounts: people on the team, owner included, plus pending invites. */
   teamSeats: number
+  /** Company accounts: employee invites waiting for an answer at once. -1 = unlimited. */
+  employeeInvites: number
 }
 
 export interface PlanInfo {
@@ -155,6 +157,7 @@ export const PLAN_INFO: Record<SubscriptionPlan, PlanInfo> = {
       sponsoredAssessments: 0,
       openJobs: 1,
       teamSeats: 2,
+      employeeInvites: 25,
     },
   },
   pro: {
@@ -186,6 +189,7 @@ export const PLAN_INFO: Record<SubscriptionPlan, PlanInfo> = {
       sponsoredAssessments: 0,
       openJobs: 1,
       teamSeats: 2,
+      employeeInvites: 25,
     },
   },
   career_plus: {
@@ -217,6 +221,7 @@ export const PLAN_INFO: Record<SubscriptionPlan, PlanInfo> = {
       sponsoredAssessments: 0,
       openJobs: 1,
       teamSeats: 2,
+      employeeInvites: 25,
     },
   },
   business: {
@@ -247,6 +252,7 @@ export const PLAN_INFO: Record<SubscriptionPlan, PlanInfo> = {
       sponsoredAssessments: 10,
       openJobs: -1,
       teamSeats: 5,
+      employeeInvites: 250,
     },
   },
 }

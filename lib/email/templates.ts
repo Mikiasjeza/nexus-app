@@ -175,3 +175,80 @@ export function inviteEmailText({
     `It expires in ${days} days. If you weren't expecting it, you can ignore this email.`,
   ].join('\n')
 }
+
+export type EmployeeInviteDetails = {
+  companyName: string
+  inviterName: string
+  skills: string[]
+  message?: string | null
+  url: string
+  days: number
+}
+
+/**
+ * Employee invite: the person's employer asks them to verify their skills.
+ * Everything a company or person typed is escaped.
+ */
+export function employeeInviteEmailHtml({
+  companyName,
+  inviterName,
+  skills,
+  message,
+  url,
+  days,
+}: EmployeeInviteDetails): string {
+  const skillLine = skills.length
+    ? `<p style="margin:0 0 24px;font-size:16px;color:#444;line-height:1.6;">Skills they suggest: ${skills
+        .map(escapeHtml)
+        .join(', ')}</p>`
+    : ''
+  const note = message
+    ? `<p style="margin:0 0 24px;padding:12px 16px;border-left:3px solid #ddd;font-size:15px;color:#444;line-height:1.6;white-space:pre-line;">${escapeHtml(message)}</p>`
+    : ''
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(companyName)} invited you to verify your skills</title>
+</head>
+<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f5;">
+  <div style="max-width:600px;margin:40px auto;padding:40px;background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+    <h1 style="margin:0 0 24px;font-size:24px;color:#111;">Verify your skills with ${escapeHtml(companyName)}</h1>
+    <p style="margin:0 0 24px;font-size:16px;color:#444;line-height:1.6;">
+      ${escapeHtml(inviterName)} at ${escapeHtml(companyName)} invited you to verify your skills on Nexus. If you accept, ${escapeHtml(companyName)} can see your verified skills while your passport is public. It doesn&#39;t give them access to anything else.
+    </p>
+    ${skillLine}
+    ${note}
+    <a href="${url}" style="display:inline-block;padding:12px 24px;background:#111;color:#fff;text-decoration:none;border-radius:6px;font-weight:600;">
+      See the invite
+    </a>
+    <p style="margin:24px 0 0;font-size:14px;color:#888;">
+      This invite expires in ${days} days. If you weren&#39;t expecting it, you can ignore this email.
+    </p>
+  </div>
+</body>
+</html>
+`
+}
+
+export function employeeInviteEmailText({
+  companyName,
+  inviterName,
+  skills,
+  message,
+  url,
+  days,
+}: EmployeeInviteDetails): string {
+  return [
+    `${inviterName} at ${companyName} invited you to verify your skills on Nexus.`,
+    `If you accept, ${companyName} can see your verified skills while your passport is public. It doesn't give them access to anything else.`,
+    ...(skills.length ? ['', `Skills they suggest: ${skills.join(', ')}`] : []),
+    ...(message ? ['', message] : []),
+    '',
+    `See the invite: ${url}`,
+    '',
+    `It expires in ${days} days. If you weren't expecting it, you can ignore this email.`,
+  ].join('\n')
+}

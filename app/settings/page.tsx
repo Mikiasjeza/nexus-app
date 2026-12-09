@@ -15,6 +15,7 @@ import PageHeader from '@/components/Layout/PageHeader'
 import BillingPanel from '@/components/Billing/BillingPanel'
 import ConnectedAccounts from '@/components/Auth/ConnectedAccounts'
 import TwoFactorSettings from '@/components/Auth/TwoFactorSettings'
+import EmployerSharing from '@/components/Settings/EmployerSharing'
 
 export default function SettingsPage() {
   const { addToast } = useToast()
@@ -323,6 +324,7 @@ export default function SettingsPage() {
                 </li>
               )}
             </ul>
+            <EmployerSharing disabled={isGuestPreview} />
           </SettingsSection>
 
           <SettingsSection
