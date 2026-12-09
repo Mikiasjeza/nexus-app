@@ -55,7 +55,7 @@ const noteSchema = z.object({
 export async function PATCH(request: Request, { params }: Params) {
   try {
     const loaded = await loadPool(params)
-    if ('error' in loaded) return loaded.error
+    if (loaded.error) return loaded.error
     const { membership, pool, candidateId } = loaded
     if (!canManageHiring(membership.role)) {
       return NextResponse.json(
@@ -90,7 +90,7 @@ export async function PATCH(request: Request, { params }: Params) {
 export async function DELETE(_request: Request, { params }: Params) {
   try {
     const loaded = await loadPool(params)
-    if ('error' in loaded) return loaded.error
+    if (loaded.error) return loaded.error
     const updated = await removePoolMember(loaded.pool, loaded.candidateId)
     return NextResponse.json({ id: updated.id, candidateCount: updated.candidateIds.length })
   } catch (e) {
