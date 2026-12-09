@@ -119,7 +119,9 @@ Delete a skill.
 
 ### GET /v/:publicId
 
-Server-rendered page for a verified skill: the holder's name, the skill, its level, the verified date and the date it stops counting (12 months later). Evidence and the AI's reasoning are not shown. Answers "not found" unless the skill is verified, public and published and the holder's passport is public. Not indexed by search engines (`noindex`).
+Server-rendered page for a verified skill: the holder's name, the skill, its level, the verified date and the date it stops counting (12 months later). Evidence and the AI's reasoning are not shown to the public. Answers "not found" unless the skill is verified, public and published and the holder's passport is public. Not indexed by search engines (`noindex`).
+
+A signed-in member of an employer account (gate: `companyCan(companyId, 'evidence_view')`) also sees the AI confidence score, the AI's reasoning, the answered follow-up questions and the stored evidence, but only when the holder is discoverable by employers (rule 5 of docs/PRIVACY_AUDIT.md). Uploaded files open through signed links that expire after 10 minutes; the bucket address is never shown.
 
 ### GET /v/:publicId/badge.png
 
@@ -132,6 +134,18 @@ The 1200×630 link-preview card (name and skill only).
 ### POST /api/v/:publicId/view
 
 Public. Counts one view of the page and always answers `204`. Stores the skill, the viewing company when the viewer is signed in as an employer, and the date; no IP address. The holder gets at most one bell notification per company per day. Limited to 10 counted views per address per hour.
+
+## Follow-up questions
+
+After a check that passes, the AI writes 1 or 2 short questions about the evidence. `POST /api/ai/analyze` then returns `data.followUp` (`status: "pending"`, `questions`, `expiresAt`), and the skill shows as verified only once the answers are graded as consistent with the evidence (score 0.6 or above), within 7 days. `GET /api/ai/analyze` includes `followUp` on each check. The daily cron closes unanswered questions after 7 days, and a new check closes any still waiting for that skill.
+
+### GET /api/ai/analyze/:analysisId/follow-up
+
+The questions and their state, for the person who ran the check. 404 otherwise.
+
+### POST /api/ai/analyze/:analysisId/follow-up
+
+Body: `{ "answers": [{ "id": "q1", "answer": "..." }] }`, one non-empty answer (up to 2,000 characters) per question. Grades the answers with one more AI call (not counted as a new check) and returns `{ followUp, verified, verifiedChanged }`. A pass makes the skill verified with a new verified date; a fail leaves it, or makes it, not verified. `400` for missing answers, `404` for someone else's check, `409` when the questions are already answered or closed, `429` after 5 attempts a minute, `502` when the AI call fails (the questions stay open).
 
 ## Authentication API
 

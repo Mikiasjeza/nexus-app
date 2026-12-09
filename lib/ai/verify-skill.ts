@@ -14,6 +14,13 @@ import { normalizeSkillCategory } from '@/lib/skills-taxonomy'
 import { describeGitHubRepository } from '@/lib/integrations/github-evidence'
 import { aiClient } from './client'
 import { decideVerification, type EvidenceInput } from './verification'
+import {
+  followUpExpiresAt,
+  normalizeFollowUpQuestions,
+  notifyFollowUpWaiting,
+  toFollowUpView,
+  type FollowUpView,
+} from './follow-up'
 
 type StoredEvidence = {
   type: string
@@ -92,6 +99,11 @@ export type VerifySkillOutcome =
       tokensUsed: number
       cost: number
       createdAt: string
+      /**
+       * Questions the person must answer before the skill shows as verified
+       * (decision 5). Present only when this check passed.
+       */
+      followUp: FollowUpView | null
     }
   | { status: 'not_found' }
   | { status: 'no_evidence' }
@@ -131,7 +143,15 @@ export async function verifySkill(options: {
   const decision = decideVerification(result, skill.level, evidence)
   const explanation = [result.explanation, ...decision.reasons].join(' ')
 
-  const { analysis, verifiedChanged } = await prisma.$transaction(async (tx) => {
+  // A passing check with questions waits for the answers (decision 5): the
+  // skill does not become verified yet, and one already verified keeps its
+  // current state and date until the answers are graded. Without questions
+  // (a reply that has none), a passing check verifies at once, as before.
+  const questions = decision.verified ? normalizeFollowUpQuestions(result.followUpQuestions) : []
+  const awaitingAnswers = questions.length > 0
+  const nextVerified = awaitingAnswers ? skill.verified : decision.verified
+
+  const { analysis, verifiedChanged, followUp } = await prisma.$transaction(async (tx) => {
     const analysis = await tx.aIAnalysis.create({
       data: {
         skillId,
@@ -147,9 +167,26 @@ export async function verifySkill(options: {
       },
     })
 
-    const verifiedChanged = decision.verified !== skill.verified
+    // A new check replaces any questions still waiting from an earlier one.
+    await tx.verificationFollowUp.updateMany({
+      where: { skillId, status: 'pending' },
+      data: { status: 'expired' },
+    })
+    const followUp = awaitingAnswers
+      ? await tx.verificationFollowUp.create({
+          data: {
+            analysisId: analysis.id,
+            skillId,
+            userId,
+            questions,
+            expiresAt: followUpExpiresAt(analysis.createdAt),
+          },
+        })
+      : null
+
+    const verifiedChanged = nextVerified !== skill.verified
     // Every passing check renews the verified date (verifications last 12 months).
-    if (decision.verified) {
+    if (decision.verified && !awaitingAnswers) {
       await tx.skill.update({
         where: { id: skillId },
         data: { verified: true, verifiedAt: analysis.createdAt },
@@ -162,7 +199,7 @@ export async function verifySkill(options: {
         data: {
           skillId,
           userId,
-          changes: [{ field: 'verified', oldValue: skill.verified, newValue: decision.verified }],
+          changes: [{ field: 'verified', oldValue: skill.verified, newValue: nextVerified }],
         },
       })
       await tx.activity.create({
@@ -171,21 +208,23 @@ export async function verifySkill(options: {
           type: 'skill_updated',
           skillId,
           skillName: skill.name,
-          message: decision.verified
+          message: nextVerified
             ? `AI verified ${skill.name}`
             : `${skill.name} is no longer verified`,
         },
       })
     }
-    return { analysis, verifiedChanged }
+    return { analysis, verifiedChanged, followUp }
   })
+
+  if (followUp) await notifyFollowUpWaiting(userId, skill.name)
 
   return {
     status: 'assessed',
     analysisId: analysis.id,
     skillId,
     skillName: skill.name,
-    verified: decision.verified,
+    verified: nextVerified,
     verifiedChanged,
     confidenceScore: analysis.confidenceScore,
     explanation: analysis.explanation,
@@ -196,5 +235,6 @@ export async function verifySkill(options: {
     tokensUsed: analysis.tokensUsed ?? 0,
     cost: analysis.cost ?? 0,
     createdAt: analysis.createdAt.toISOString(),
+    followUp: followUp ? toFollowUpView(followUp) : null,
   }
 }

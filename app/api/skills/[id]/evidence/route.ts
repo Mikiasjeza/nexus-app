@@ -42,6 +42,8 @@ function describeVerification(outcome: VerifySkillOutcome | { status: 'failed' }
         explanation: outcome.explanation,
         suggestedLevel: outcome.suggestedLevel,
         improvements: outcome.improvements,
+        // Questions to answer on the verification page before the skill shows as verified.
+        followUp: outcome.followUp,
       }
     case 'quota_exceeded':
       return {
