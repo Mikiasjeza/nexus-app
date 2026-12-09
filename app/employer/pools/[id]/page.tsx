@@ -10,12 +10,16 @@ import { getSkillPillarDetail, normalizeSkillCategory } from '@/lib/skills-taxon
 import type { SkillCategory } from '@/lib/types'
 import AppPageShell from '@/components/Layout/AppPageShell'
 import PageHeader from '@/components/Layout/PageHeader'
+import PoolCandidateNote from '@/components/Employer/PoolCandidateNote'
 
 interface Candidate {
   id: string
   name: string
   avatar?: string
   shareableId: string
+  openToWork?: boolean
+  note?: string | null
+  addedAt?: string
   skills: { name: string; level: string; verified: boolean; category: string }[]
 }
 
@@ -23,6 +27,8 @@ interface PoolDetail {
   id: string
   name: string
   candidates: Candidate[]
+  notesAllowed?: boolean
+  canEditNotes?: boolean
 }
 
 function pillarSummary(skills: Candidate['skills']): string {
@@ -44,7 +50,10 @@ function pillarSummary(skills: Candidate['skills']): string {
     .join(' · ')
 }
 
-/** One shortlist: the people in it, their verified skills, and a way to drop them. */
+/**
+ * One shortlist: the people in it, their verified skills, whether they are open
+ * to work, the team's private note on each, and a way to drop them.
+ */
 export default function EmployerPoolDetailPage() {
   const params = useParams()
   const poolId = params.id as string
@@ -60,6 +69,16 @@ export default function EmployerPoolDetailPage() {
       .catch(() => setPool(null))
       .finally(() => setLoading(false))
   }, [poolId])
+
+  const handleNoteSaved = (candidateId: string, note: string | null) =>
+    setPool((prev) =>
+      prev
+        ? {
+            ...prev,
+            candidates: prev.candidates.map((c) => (c.id === candidateId ? { ...c, note } : c)),
+          }
+        : null
+    )
 
   const handleRemove = async (candidate: Candidate) => {
     try {
@@ -161,7 +180,12 @@ export default function EmployerPoolDetailPage() {
                   </div>
                   <div className="min-w-0">
                     <h2 className="font-display text-[2rem] font-medium leading-tight">{c.name}</h2>
-                    <p className="text-sm text-ink-faint">{pillarSummary(c.skills)}</p>
+                    <p className="text-sm text-ink-faint">
+                      {c.openToWork && (
+                        <span className="mr-2 font-medium text-verified-ink">Open to work</span>
+                      )}
+                      {pillarSummary(c.skills)}
+                    </p>
                   </div>
                 </div>
                 <ul className="flex flex-wrap gap-1.5" aria-label={`${c.name}’s skills`}>
@@ -187,6 +211,16 @@ export default function EmployerPoolDetailPage() {
                     Remove
                   </button>
                 </div>
+                {pool.notesAllowed && (
+                  <PoolCandidateNote
+                    poolId={pool.id}
+                    candidateId={c.id}
+                    candidateName={c.name}
+                    note={c.note ?? null}
+                    canEdit={pool.canEditNotes ?? false}
+                    onSaved={(note) => handleNoteSaved(c.id, note)}
+                  />
+                )}
               </li>
             ))}
           </ul>

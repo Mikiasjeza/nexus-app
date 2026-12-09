@@ -1,13 +1,15 @@
 /**
  * GET /api/cron/jobs-sync: run daily by Vercel Cron (vercel.json).
  * Pulls real listings from USAJOBS, Greenhouse and Lever into ExternalJob,
- * then emails due job alerts (one cron, since the free Vercel plan limits crons).
+ * then emails due job alerts and the daily saved-candidate alert emails (one cron,
+ * since the free Vercel plan limits crons).
  * Vercel sends `Authorization: Bearer $CRON_SECRET`; without it, refuses.
  */
 
 import { NextResponse } from 'next/server'
 import { syncJobs } from '@/lib/jobs/sync'
 import { sendDueAlerts } from '@/lib/jobs/alerts'
+import { sendDailyAlertEmails } from '@/lib/employer/alerts'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -30,7 +32,14 @@ export async function GET(request: Request) {
       console.error('Job alerts failed:', error)
       alerts = { error: 'alerts failed' }
     }
-    return NextResponse.json({ ...report, alerts })
+    let candidateAlerts: { sent: number; skipped: number } | { error: string }
+    try {
+      candidateAlerts = await sendDailyAlertEmails()
+    } catch (error) {
+      console.error('Saved-candidate alert emails failed:', error)
+      candidateAlerts = { error: 'candidate alerts failed' }
+    }
+    return NextResponse.json({ ...report, alerts, candidateAlerts })
   } catch (error) {
     console.error('Job sync failed:', error)
     return NextResponse.json({ error: 'Job sync failed' }, { status: 500 })

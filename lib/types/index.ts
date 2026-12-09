@@ -55,6 +55,8 @@ export interface User {
   customSlug?: string
   onboardingComplete?: boolean
   discoverableByEmployers?: boolean
+  /** "Open to work" switch (Settings → Visibility), off by default. */
+  openToWork?: boolean
   /** Set by the session route for accounts listed in ADMIN_EMAILS. */
   isAdmin?: boolean
   /** True while the email is unconfirmed and confirmation emails can be sent. */
