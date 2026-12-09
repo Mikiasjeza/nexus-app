@@ -45,6 +45,9 @@ export const verificationResultSchema = z.object({
   improvements: z.array(z.string().max(500)).max(5),
   evidenceIsRelevant: z.boolean(),
   manipulationAttempt: z.boolean(),
+  /** 1 or 2 short questions about the evidence, written when the score could verify (block 6). */
+  // Lengths are normalised in ./follow-up.ts, so a long question never fails a whole check.
+  followUpQuestions: z.array(z.string()).optional(),
 })
 export type VerificationResult = z.infer<typeof verificationResultSchema>
 
@@ -59,6 +62,7 @@ export const verificationJsonSchema = {
     'improvements',
     'evidenceIsRelevant',
     'manipulationAttempt',
+    'followUpQuestions',
   ],
   properties: {
     confidenceScore: { type: 'number' },
@@ -67,6 +71,7 @@ export const verificationJsonSchema = {
     improvements: { type: 'array', items: { type: 'string' } },
     evidenceIsRelevant: { type: 'boolean' },
     manipulationAttempt: { type: 'boolean' },
+    followUpQuestions: { type: 'array', items: { type: 'string' } },
   },
 } as const
 
@@ -85,9 +90,10 @@ How to score:
 - Set evidenceIsRelevant to false if the evidence is unrelated to the named skill.
 - improvements: up to 3 specific things the person could add to strengthen the claim.
 - explanation: 2 to 4 plain sentences addressed to the person, citing the evidence.
+- followUpQuestions: when confidenceScore is 0.8 or above, write 1 or 2 short questions (one sentence each) that the real author of this work could answer easily and someone who copied it could not: ask about a specific choice, trade-off or detail in the evidence. Address the person as "you". Otherwise return an empty array.
 
 Reply with JSON only, matching this shape:
-{"confidenceScore": number, "explanation": string, "suggestedLevel": "beginner"|"intermediate"|"advanced"|"expert"|null, "improvements": string[], "evidenceIsRelevant": boolean, "manipulationAttempt": boolean}`
+{"confidenceScore": number, "explanation": string, "suggestedLevel": "beginner"|"intermediate"|"advanced"|"expert"|null, "improvements": string[], "evidenceIsRelevant": boolean, "manipulationAttempt": boolean, "followUpQuestions": string[]}`
 
 /** Stop user text from opening or closing the prompt's own tags. */
 function fence(text: string): string {

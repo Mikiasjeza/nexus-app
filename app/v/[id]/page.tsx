@@ -4,6 +4,13 @@ import AppPageShell from '@/components/Layout/AppPageShell'
 import PageHeader from '@/components/Layout/PageHeader'
 import SkillViewBeacon from '@/components/Skills/SkillViewBeacon'
 import { loadPublicSkill, type PublicSkill } from '@/lib/skills/public-page'
+import { getSessionUserId } from '@/lib/auth/session'
+import {
+  EVIDENCE_LINK_SECONDS,
+  loadEmployerEvidence,
+  type EmployerEvidence,
+  type EmployerEvidenceAccess,
+} from '@/lib/skills/employer-evidence'
 
 // Read fresh on every visit, so making a skill or passport private hides the
 // page at once and a re-check shows its new date straight away.
@@ -17,6 +24,16 @@ async function load(id: string): Promise<PublicSkill | null | 'error'> {
   } catch (error) {
     console.error('Skill page lookup failed:', error)
     return 'error'
+  }
+}
+
+/** The employer view for this visitor; any failure falls back to the public view. */
+async function loadEvidenceAccess(publicId: string): Promise<EmployerEvidenceAccess> {
+  try {
+    return await loadEmployerEvidence(publicId, await getSessionUserId())
+  } catch (error) {
+    console.error('Employer evidence lookup failed:', error)
+    return { status: 'not_employer' }
   }
 }
 
@@ -59,6 +76,7 @@ export default async function PublicSkillPage({ params }: Props) {
     )
   }
 
+  const access = await loadEvidenceAccess(skill.publicId)
   const expired = skill.validUntil !== null && new Date(skill.validUntil).getTime() < Date.now()
   const signUpHref = `/auth/register?type=employer&next=${encodeURIComponent(`/v/${skill.publicId}`)}`
 
@@ -114,16 +132,31 @@ export default async function PublicSkillPage({ params }: Props) {
           <h2 id="evidence-heading" className="text-base font-medium">
             The evidence
           </h2>
-          <p className="mt-3 max-w-[40rem] text-[0.9375rem] leading-relaxed text-ink-muted">
-            The work behind this skill and how Nexus judged it are shown to employers with a Nexus
-            account.
-          </p>
-          <Link
-            href={signUpHref}
-            className="button-base button-accent mt-6 inline-flex min-h-11 items-center px-5"
-          >
-            Sign up to see the evidence and find similar candidates
-          </Link>
+          {access.status === 'shown' ? (
+            <EvidenceForEmployers evidence={access.evidence} />
+          ) : access.status === 'not_discoverable' ? (
+            <p className="mt-3 max-w-[40rem] text-[0.9375rem] leading-relaxed text-ink-muted">
+              {skill.holder.name} hasn’t chosen to be discoverable by employers, so the evidence
+              behind this skill isn’t shown.
+            </p>
+          ) : access.status === 'not_allowed' ? (
+            <p className="mt-3 max-w-[40rem] text-[0.9375rem] leading-relaxed text-ink-muted">
+              {access.reason}
+            </p>
+          ) : (
+            <>
+              <p className="mt-3 max-w-[40rem] text-[0.9375rem] leading-relaxed text-ink-muted">
+                The work behind this skill and how Nexus judged it are shown to employers with a
+                Nexus account.
+              </p>
+              <Link
+                href={signUpHref}
+                className="button-base button-accent mt-6 inline-flex min-h-11 items-center px-5"
+              >
+                Sign up to see the evidence and find similar candidates
+              </Link>
+            </>
+          )}
           <div className="mt-8 flex flex-wrap gap-4 text-sm">
             {skill.holder.shareableId && (
               <Link href={`/share/${skill.holder.shareableId}`} className="metalab-link">
@@ -137,5 +170,104 @@ export default async function PublicSkillPage({ params }: Props) {
         </section>
       </div>
     </AppPageShell>
+  )
+}
+
+function EvidenceForEmployers({ evidence }: { evidence: EmployerEvidence }) {
+  return (
+    <div className="mt-3">
+      <p className="max-w-[40rem] text-sm text-ink-faint">
+        Shown to you because you are signed in to an employer account. Uploaded files open through
+        links that expire after {EVIDENCE_LINK_SECONDS / 60} minutes.
+      </p>
+
+      {evidence.confidencePercent !== null && (
+        <div className="mt-8 flex items-end gap-4 border-b border-line pb-6">
+          <p className="leading-none">
+            <span className="display-number text-5xl">{evidence.confidencePercent}</span>
+            <span className="display-number text-2xl text-ink-muted">%</span>
+          </p>
+          <p className="pb-1 text-sm text-ink-muted">
+            AI confidence
+            {evidence.checkedAt ? `, checked ${formatDate(evidence.checkedAt)}` : ''}
+          </p>
+        </div>
+      )}
+
+      {evidence.reasoning && (
+        <>
+          <h3 className="mt-8 text-sm font-normal text-ink-muted">How Nexus judged it</h3>
+          <p className="mt-3 max-w-[44rem] text-[0.9375rem] leading-relaxed text-ink">
+            {evidence.reasoning}
+          </p>
+        </>
+      )}
+
+      {evidence.followUp && evidence.followUp.length > 0 && (
+        <>
+          <h3 className="mt-8 text-sm font-normal text-ink-muted">Follow-up questions</h3>
+          <dl className="ruled-list mt-3 border-y border-line">
+            {evidence.followUp.map((pair) => (
+              <div key={pair.question} className="py-4">
+                <dt className="text-[0.9375rem] text-ink">{pair.question}</dt>
+                <dd className="mt-2 whitespace-pre-line text-[0.9375rem] leading-relaxed text-ink-muted">
+                  {pair.answer}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {evidence.followUpExplanation && (
+            <p className="mt-3 max-w-[44rem] text-sm text-ink-faint">
+              {evidence.followUpExplanation}
+            </p>
+          )}
+        </>
+      )}
+
+      <h3 className="mt-8 text-sm font-normal text-ink-muted">Submitted evidence</h3>
+      {evidence.evidence.length === 0 ? (
+        <p className="mt-3 text-[0.9375rem] text-ink-muted">
+          The evidence was pasted into the check and not stored separately.
+        </p>
+      ) : (
+        <ul className="ruled-list mt-3 border-y border-line">
+          {evidence.evidence.map((item, index) => (
+            <li key={`${item.addedAt}-${index}`} className="py-4">
+              <p className="text-sm text-ink-faint">
+                {item.type} · added {formatDate(item.addedAt)}
+              </p>
+              {item.url && (
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  className="metalab-link mt-1 inline-block break-all"
+                >
+                  {item.url}
+                </a>
+              )}
+              {item.fileName &&
+                (item.fileLink ? (
+                  <a
+                    href={item.fileLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="metalab-link mt-1 inline-block break-all"
+                  >
+                    {item.fileName}
+                  </a>
+                ) : (
+                  <p className="mt-1 break-all text-ink">{item.fileName}</p>
+                ))}
+              {item.description && (
+                <p className="mt-2 max-w-[44rem] whitespace-pre-line text-[0.9375rem] leading-relaxed text-ink-muted">
+                  {item.description}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

@@ -14,6 +14,7 @@ jest.mock('@/lib/db', () => ({
         aIAnalysis: {
           create: jest.fn(async ({ data }) => ({ ...data, id: 'a1', createdAt: new Date() })),
         },
+        verificationFollowUp: { updateMany: jest.fn(), create: jest.fn() },
         skill: { update: jest.fn() },
         skillHistory: { create: jest.fn() },
         activity: { create: jest.fn() },
