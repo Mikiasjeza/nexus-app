@@ -8,7 +8,7 @@ The owner approved [the feature plan](2026-12-08-feature-plan.md) on 8 December 
 | --- | --------------------------------------------------- | ----------- | ------------------------------------------------------ | ---------------------------------------------------------------------- |
 | 0   | Database changes for the whole plan (one migration) | not started |                                                        | The owner runs the migration on the live database, then it is merged   |
 | 1   | Shareable verified-skill pages `/v/{id}`            | not started |                                                        |                                                                        |
-| 2   | Employer plans with configurable prices             | PR open     | [#51](https://github.com/Mikiasjeza/nexus-app/pull/51) | No price changes (decision 1). No migration, no new required variables |
+| 2   | Employer plans with configurable prices             | merged      | [#51](https://github.com/Mikiasjeza/nexus-app/pull/51) | No price changes (decision 1). No migration, no new required variables |
 | 3   | Talent-pool notes and saved-candidate alerts        | not started |                                                        |                                                                        |
 | 4   | Invite current employees to verify skills           | not started |                                                        |                                                                        |
 | 5   | Monthly digest of newly verified candidates         | not started |                                                        |                                                                        |
