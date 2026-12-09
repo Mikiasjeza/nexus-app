@@ -43,6 +43,7 @@ export async function GET() {
         emailVerified: true,
         onboardingComplete: true,
         discoverableByEmployers: true,
+        openToWork: true,
         companyMembers: {
           select: { role: true, createdAt: true, company: { select: { name: true, slug: true } } },
         },

@@ -12,6 +12,7 @@ import { prisma } from '@/lib/db'
 import { checkAiAnalysisQuota } from '@/lib/plan-usage'
 import { normalizeSkillCategory } from '@/lib/skills-taxonomy'
 import { describeGitHubRepository } from '@/lib/integrations/github-evidence'
+import { alertSavedCandidate } from '@/lib/employer/alerts'
 import { describeLink, detectPlatform } from '@/lib/integrations/link-evidence'
 import { aiClient } from './client'
 import { decideVerification, type EvidenceInput } from './verification'
@@ -252,6 +253,17 @@ export async function verifySkill(options: {
   })
 
   if (followUp) await notifyFollowUpWaiting(userId, skill.name)
+
+  // Teams that saved this person hear about a newly verified public skill (block 3).
+  // alertSavedCandidate never throws, and checks the person is visible to employers.
+  if (
+    verifiedChanged &&
+    nextVerified &&
+    skill.visibility === 'public' &&
+    skill.status === 'published'
+  ) {
+    await alertSavedCandidate(userId, { kind: 'skill_verified', skillName: skill.name })
+  }
 
   return {
     status: 'assessed',

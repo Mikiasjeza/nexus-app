@@ -12,6 +12,7 @@ export type NotificationType =
   | 'applied'
   | 'message'
   | 'job_alert'
+  | 'pool_alert'
   | 'employee_invite'
   | 'employee_joined'
   | 'skill_view'

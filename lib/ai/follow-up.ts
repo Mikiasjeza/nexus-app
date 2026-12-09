@@ -13,6 +13,7 @@
 import { z } from 'zod'
 import { prisma } from '@/lib/db'
 import { notify } from '@/lib/notifications'
+import { alertSavedCandidate } from '@/lib/employer/alerts'
 
 /** Days the person has to answer before the questions lapse. */
 export const FOLLOW_UP_DAYS = 7
@@ -231,6 +232,8 @@ export async function answerFollowUp(options: {
           name: true,
           level: true,
           verified: true,
+          visibility: true,
+          status: true,
           evidence: {
             orderBy: { createdAt: 'desc' },
             take: 10,
@@ -328,6 +331,15 @@ export async function answerFollowUp(options: {
   const fresh = await prisma.verificationFollowUp.findUnique({ where: { id: row.id } })
   const followUp = toFollowUpView(fresh ?? row, now)
   if (!settled) return { status: 'closed', followUp }
+  // The skill just became verified here, not in verifySkill: tell teams that saved this person (block 3).
+  if (
+    settled.verifiedChanged &&
+    decision.passed &&
+    row.skill.visibility === 'public' &&
+    row.skill.status === 'published'
+  ) {
+    await alertSavedCandidate(userId, { kind: 'skill_verified', skillName: row.skill.name })
+  }
   return {
     status: 'answered',
     followUp,
