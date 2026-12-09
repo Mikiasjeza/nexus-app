@@ -189,6 +189,8 @@ const requestOnce: RequestOnce = (url, accept, signal) =>
         const chunks: Buffer[] = []
         let size = 0
         let truncated = false
+        response.on('error', reject)
+        response.on('aborted', () => reject(new Error('Response aborted')))
         const stream = decode(response)
         const finish = () =>
           resolve({ status, contentType, body: Buffer.concat(chunks).toString('utf8'), truncated })
@@ -215,6 +217,8 @@ const requestOnce: RequestOnce = (url, accept, signal) =>
       }
     )
     request.on('error', reject)
+    // Settle on the time limit even if a stream stalls or is cut off mid-way.
+    signal.addEventListener('abort', () => reject(new Error('Timed out')), { once: true })
   })
 
 /**

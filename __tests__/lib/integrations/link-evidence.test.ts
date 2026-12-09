@@ -10,6 +10,7 @@ import {
   newOwnershipCode,
   normalizeProfileUrl,
   pageHasCode,
+  profileCovers,
   profileKey,
   readMetaTags,
   readPageText,
@@ -122,6 +123,29 @@ describe('ownership codes', () => {
     expect(await checkProfileOwnership('https://dribbble.com/jane', '3f9a1c2b', none)).toBe(
       'unreachable'
     )
+  })
+})
+
+describe('profileCovers', () => {
+  it('covers a whole site only when the code is on its home page', () => {
+    expect(profileCovers('https://janes-blog.dev', 'https://www.janes-blog.dev/posts/1')).toBe(true)
+    expect(profileCovers('https://dev.to/jane', 'https://dev.to/jane/my-post')).toBe(true)
+    expect(profileCovers('https://dev.to/jane', 'https://dev.to/janet/post')).toBe(false)
+    expect(profileCovers('https://pastebin.com/abc123', 'https://pastebin.com/zzz999')).toBe(false)
+    expect(
+      profileCovers(
+        'https://docs.example.com/document/d/1',
+        'https://docs.example.com/document/d/2'
+      )
+    ).toBe(false)
+    expect(profileCovers('https://janes-blog.dev', 'https://other.dev/')).toBe(false)
+  })
+
+  it('matches accounts on the named platforms', () => {
+    expect(profileCovers('https://medium.com/@jane', 'https://medium.com/@jane/post-1')).toBe(true)
+    expect(profileCovers('https://medium.com/@jane', 'https://jane.medium.com/post-1')).toBe(true)
+    expect(profileCovers('https://dribbble.com/jane', 'https://dribbble.com/shots/1')).toBe(false)
+    expect(profileCovers('https://dribbble.com/jane', 'https://medium.com/@jane')).toBe(false)
   })
 })
 

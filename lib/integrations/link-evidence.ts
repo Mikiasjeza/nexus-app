@@ -235,15 +235,37 @@ export type LinkEvidence = {
 const formatDate = (date: Date) => date.toISOString().slice(0, 10)
 
 /** The ownership fact for a link, from the person's confirmed profiles only. */
+/**
+ * True when a confirmed profile covers this link. On the named platforms the
+ * account must match. For other websites the link must be on the same host
+ * and under the profile's path: a code on a site's home page covers the whole
+ * site, but a code on one page of a shared host (a paste site, a document
+ * host) covers only that page and what sits under it.
+ */
+export function profileCovers(profileUrl: string, url: string): boolean {
+  const platform = detectPlatform(url)
+  if (!platform || detectPlatform(profileUrl) !== platform) return false
+  if (platform !== 'website') {
+    const key = profileKey(url)
+    return key !== null && key === profileKey(profileUrl)
+  }
+  const a = new URL(profileUrl)
+  const b = new URL(url)
+  if (bare(a.hostname) !== bare(b.hostname)) return false
+  const base = a.pathname.replace(/\/+$/, '').toLowerCase()
+  const path = b.pathname.replace(/\/+$/, '').toLowerCase()
+  return base === '' || path === base || path.startsWith(`${base}/`)
+}
+
+/** The ownership fact for a link, from the person's confirmed profiles only. */
 export function describeOwnership(url: string, profiles: OwnedProfile[]): string {
   const platform = detectPlatform(url)
   if (!platform) return 'Ownership: unknown.'
   const name = PLATFORM_NAMES[platform]
-  const key = profileKey(url)
   const confirmed = profiles.filter((p) => p.verifiedAt && detectPlatform(p.url) === platform)
-  const match = key ? confirmed.find((p) => profileKey(p.url) === key) : undefined
+  const match = confirmed.find((p) => profileCovers(p.url, url))
   if (match) {
-    return `Ownership: confirmed. The submitter proved they control the ${name} account this link belongs to (${match.url}) by adding a Nexus code to it, checked ${formatDate(match.verifiedAt!)}.`
+    return `Ownership: confirmed. The submitter proved they control the ${name} account or page this link belongs to (${match.url}) by adding a Nexus code to it, checked ${formatDate(match.verifiedAt!)}.`
   }
   if (confirmed.length > 0) {
     return `Ownership: unconfirmed for this page. The submitter controls the ${name} profile ${confirmed[0].url}, but this page could not be tied to that profile.`
