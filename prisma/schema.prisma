@@ -25,6 +25,9 @@ model User {
   resetExpires            DateTime?
   onboardingComplete      Boolean   @default(false)
   discoverableByEmployers Boolean   @default(false)
+  /// "Open to work" switch (Settings → Visibility), off by default. Employers see it only
+  /// where they may already see the person (docs/PRIVACY_AUDIT.md, rule 5).
+  openToWork              Boolean   @default(false)
   // Two-step login: secret encrypted (lib/auth/totp.ts); pending until enabledAt is set.
   twoFactorSecret         String?
   twoFactorEnabledAt      DateTime?
@@ -59,6 +62,11 @@ model User {
   trackedJobs       TrackedJob[]
   jobAlerts         JobAlert[]
   conversations     Conversation[]
+  poolEntries       TalentPoolCandidate[]
+  employments       CompanyEmployee[]
+  emailPreference   EmailPreference?
+  followUps         VerificationFollowUp[]
+  verifiedProfiles  VerifiedProfile[]
 
   @@index([email])
   @@index([shareableId])
@@ -79,32 +87,42 @@ model Session {
 }
 
 model Skill {
-  id          String   @id @default(cuid())
-  userId      String
-  name        String
-  level       String // 'beginner' | 'intermediate' | 'advanced' | 'expert'
-  category    String // SkillCategory enum
-  progress    Int      @default(0) // 0-100
-  notes       String?
-  description String?
-  tags        String[] @default([])
-  verified    Boolean  @default(false)
-  order       Int      @default(0)
-  visibility  String   @default("public") // 'public' | 'private'
-  status      String   @default("published") // 'draft' | 'published'
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String    @id @default(cuid())
+  userId         String
+  name           String
+  level          String // 'beginner' | 'intermediate' | 'advanced' | 'expert'
+  category       String // SkillCategory enum
+  progress       Int       @default(0) // 0-100
+  notes          String?
+  description    String?
+  tags           String[]  @default([])
+  verified       Boolean   @default(false)
+  order          Int       @default(0)
+  visibility     String    @default("public") // 'public' | 'private'
+  status         String    @default("published") // 'draft' | 'published'
+  /// Short id for the public page /v/{publicId}, so internal ids stay private.
+  /// The database sets it (12 hex characters): existing rows and every create path get one.
+  publicId       String    @unique @default(dbgenerated("substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 12)"))
+  /// When the skill was last verified. Verifications last 12 months from here (block 6).
+  verifiedAt     DateTime?
+  /// When the last expiry reminder went out (30 days before the day, then on the day).
+  reminderSentAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   // Relations
-  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   evidence   Evidence[]
   history    SkillHistory[]
   aiAnalyses AIAnalysis[]
+  linkViews  SkillLinkView[]
+  followUps  VerificationFollowUp[]
 
   @@index([userId])
   @@index([visibility])
   @@index([status])
   @@index([category])
+  @@index([verifiedAt])
 }
 
 model Evidence {
@@ -124,6 +142,26 @@ model Evidence {
 
   @@index([skillId])
   @@index([type])
+}
+
+/// Proof that a person owns a profile on another platform (Figma, Behance, Dribbble,
+/// Kaggle, Medium, Substack, a blog): they paste "nexus:<code>" into that profile's
+/// bio, Nexus reads it back and records the confirmation as a platform fact (block 7).
+model VerifiedProfile {
+  id         String    @id @default(cuid())
+  userId     String
+  platform   String // 'figma' | 'behance' | 'dribbble' | 'kaggle' | 'medium' | 'substack' | 'website'
+  url        String
+  code       String // the short code the person adds to their bio
+  verifiedAt DateTime? // null until Nexus has read the code back
+  checkedAt  DateTime? // last time Nexus looked
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, url])
+  @@index([userId])
 }
 
 model SkillHistory {
@@ -154,14 +192,43 @@ model AIAnalysis {
   cost            Float? // Cost in USD
   createdAt       DateTime @default(now())
 
-  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill    Skill                 @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  user     User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  followUp VerificationFollowUp?
 
   @@index([skillId])
   @@index([userId])
   @@index([createdAt])
   @@index([userId, createdAt])
   @@index([evidenceId])
+}
+
+/// Follow-up questions the AI asks after a review that could verify a skill. The
+/// candidate answers on the verification page, the AI grades how well the answers
+/// fit the evidence, and employers see the exchange. The "verified" badge waits
+/// until the answers are in (7 days), see docs/plans/feature-progress.md, decision 5.
+model VerificationFollowUp {
+  id          String    @id @default(cuid())
+  analysisId  String    @unique
+  skillId     String
+  userId      String
+  questions   Json // [{ id, question }]
+  answers     Json? // [{ id, answer }]
+  score       Float? // 0-1: how consistent the answers are with the evidence
+  explanation String? // the AI's reasoning for the score
+  status      String    @default("pending") // 'pending' | 'answered' | 'expired'
+  expiresAt   DateTime
+  answeredAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  analysis AIAnalysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  skill    Skill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([skillId])
+  @@index([userId, status])
+  @@index([status, expiresAt])
 }
 
 model Activity {
@@ -338,23 +405,26 @@ model Company {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  members       CompanyMember[]
-  invites       CompanyInvite[]
-  conversations Conversation[]
-  jobListings   JobListing[]
-  talentPools   TalentPool[]
-  subscriptions Subscription[]
-  usagePeriods  UsagePeriod[]
+  members         CompanyMember[]
+  invites         CompanyInvite[]
+  employeeInvites EmployeeInvite[]
+  employees       CompanyEmployee[]
+  conversations   Conversation[]
+  jobListings     JobListing[]
+  talentPools     TalentPool[]
+  subscriptions   Subscription[]
+  usagePeriods    UsagePeriod[]
 
   @@index([slug])
 }
 
 model CompanyMember {
-  id        String   @id @default(cuid())
-  userId    String
-  companyId String
-  role      String // 'owner' | 'admin' | 'recruiter' | 'viewer'
-  createdAt DateTime @default(now())
+  id           String    @id @default(cuid())
+  userId       String
+  companyId    String
+  role         String // 'owner' | 'admin' | 'recruiter' | 'viewer'
+  lastDigestAt DateTime? // when the monthly digest was last emailed to this member (block 5)
+  createdAt    DateTime  @default(now())
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -388,13 +458,32 @@ model TalentPool {
   id           String   @id @default(cuid())
   companyId    String
   name         String
-  candidateIds String[] @default([]) // User IDs saved to this pool
+  candidateIds String[] @default([]) // User IDs saved to this pool (kept until the owner approves dropping it; see TalentPoolCandidate)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company    Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  candidates TalentPoolCandidate[]
 
   @@index([companyId])
+}
+
+/// A candidate saved to a talent pool, with the team's note about them. Replaces
+/// the TalentPool.candidateIds array (rows were copied from it by the migration).
+model TalentPoolCandidate {
+  id        String   @id @default(cuid())
+  poolId    String
+  userId    String
+  note      String?
+  addedBy   String? // user id of the team member who saved them; null for rows copied from candidateIds
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pool TalentPool @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([poolId, userId])
+  @@index([userId])
 }
 
 model OAuthConnection {
@@ -642,6 +731,45 @@ model CompanyInvite {
   @@index([email])
 }
 
+/// An emailed invitation from a company to one of its current employees to verify
+/// skills on Nexus (block 4). Only the token's hash is stored. Accepting is consent to
+/// show that company the person's verified skills; it adds no team member and costs no seat.
+model EmployeeInvite {
+  id              String    @id @default(cuid())
+  companyId       String
+  email           String
+  suggestedSkills String[]  @default([]) // skill names the company would like verified
+  message         String? // a personal note from the inviter
+  tokenHash       String    @unique
+  invitedBy       String // user id
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+
+  company   Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employees CompanyEmployee[]
+
+  @@index([companyId])
+  @@index([email])
+}
+
+/// A person who accepted a company's employee invite: that company may see their
+/// verified skills and progress. Not a team member (no seat, no employer rights).
+model CompanyEmployee {
+  id        String   @id @default(cuid())
+  companyId String
+  userId    String
+  inviteId  String? // the invite they accepted, when it still exists
+  joinedAt  DateTime @default(now())
+
+  company Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invite  EmployeeInvite? @relation(fields: [inviteId], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, userId])
+  @@index([userId])
+}
+
 /// Something that happened that a person should know about, shown under the bell.
 model Notification {
   id        String    @id @default(cuid())
@@ -656,6 +784,22 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt, createdAt])
+}
+
+/// A person's email settings (block 5). One row per person, created the first time
+/// they change a setting or click an unsubscribe link; no row means the defaults
+/// below. The one-click unsubscribe token is stored as a SHA-256 hash.
+model EmailPreference {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  digestEmails         Boolean  @default(true) // monthly digest of newly verified candidates (company owners and admins)
+  alertEmails          Boolean  @default(true) // saved-candidate alerts (company owners and admins)
+  notificationEmails   Boolean  @default(false) // daily summary of bell notifications for candidates; off by default (decision 10)
+  unsubscribeTokenHash String   @unique
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 /// A private thread between a company (any of its team) and one candidate.
@@ -701,6 +845,21 @@ model PassportView {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+/// One view of a public verified-skill page (/v/{publicId}), for the candidate's
+/// "X employers viewed this" count (block 1). Same rule as PassportView: no IP address
+/// or visitor identity, only which company when the viewer was signed in as an employer.
+model SkillLinkView {
+  id        String   @id @default(cuid())
+  skillId   String
+  companyId String?
+  createdAt DateTime @default(now())
+
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@index([skillId, createdAt])
+  @@index([companyId, createdAt])
 }
 
 /// A person's career profile: interests, goals and job preferences, plus where
