@@ -4,18 +4,18 @@ The owner approved [the feature plan](2026-12-08-feature-plan.md) on 8 December 
 
 ## Status
 
-| #   | Block                                               | Status      | Pull request                                           | Notes                                                                                                         |
-| --- | --------------------------------------------------- | ----------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| 0   | Database changes for the whole plan (one migration) | PR open     | [#52](https://github.com/Mikiasjeza/nexus-app/pull/52) | Migration `20261208120000_add_feature_plan_schema`. The owner runs it on the live database, then it is merged |
-| 1   | Shareable verified-skill pages `/v/{id}`            | not started |                                                        |                                                                                                               |
-| 2   | Employer plans with configurable prices             | merged      | [#51](https://github.com/Mikiasjeza/nexus-app/pull/51) | No price changes (decision 1). No migration, no new required variables                                        |
-| 3   | Talent-pool notes and saved-candidate alerts        | PR open     | [#54](https://github.com/Mikiasjeza/nexus-app/pull/54) | Built on `feat/plan-schema`; merges after block 0. No new variables. Alert emails need Resend (decision 7)    |
-| 4   | Invite current employees to verify skills           | not started |                                                        |                                                                                                               |
+| #   | Block                                               | Status      | Pull request                                           | Notes                                                                                                               |
+| --- | --------------------------------------------------- | ----------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 0   | Database changes for the whole plan (one migration) | PR open     | [#52](https://github.com/Mikiasjeza/nexus-app/pull/52) | Migration `20261208120000_add_feature_plan_schema`. The owner runs it on the live database, then it is merged       |
+| 1   | Shareable verified-skill pages `/v/{id}`            | not started |                                                        |                                                                                                                     |
+| 2   | Employer plans with configurable prices             | merged      | [#51](https://github.com/Mikiasjeza/nexus-app/pull/51) | No price changes (decision 1). No migration, no new required variables                                              |
+| 3   | Talent-pool notes and saved-candidate alerts        | PR open     | [#54](https://github.com/Mikiasjeza/nexus-app/pull/54) | Built on `feat/plan-schema`; merges after block 0. No new variables. Alert emails need Resend (decision 7)          |
+| 4   | Invite current employees to verify skills           | not started |                                                        |                                                                                                                     |
 | 5   | Monthly digest of newly verified candidates         | PR open     | [#56](https://github.com/Mikiasjeza/nexus-app/pull/56) | Built on `feat/plan-schema` plus block 3 (#54), whose unsubscribe link it reuses: merge #54 first. No new variables |
-| 6   | Harder to fake, easier to trust                     | not started |                                                        | May be split into two pull requests                                                                           |
-| 7   | Evidence beyond code                                | not started |                                                        |                                                                                                               |
-| 8   | Open Badges 3.0 credentials                         | not started |                                                        | Needs `OB_ISSUER_PRIVATE_KEY` (Secret) and `OB_ISSUER_KEY_ID` (Config)                                        |
-| 9   | Candidate notifications                             | not started |                                                        |                                                                                                               |
+| 6   | Harder to fake, easier to trust                     | not started |                                                        | May be split into two pull requests                                                                                 |
+| 7   | Evidence beyond code                                | not started |                                                        |                                                                                                                     |
+| 8   | Open Badges 3.0 credentials                         | not started |                                                        | Needs `OB_ISSUER_PRIVATE_KEY` (Secret) and `OB_ISSUER_KEY_ID` (Config)                                              |
+| 9   | Candidate notifications                             | not started |                                                        |                                                                                                                     |
 
 Status values: not started, in progress, PR open, waiting on owner, merged.
 
