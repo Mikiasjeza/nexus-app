@@ -13,6 +13,7 @@ export type NotificationType =
   | 'message'
   | 'job_alert'
   | 'pool_alert'
+  | 'skill_view'
 
 export type NotificationInput = {
   type: NotificationType

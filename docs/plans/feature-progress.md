@@ -6,8 +6,8 @@ The owner approved [the feature plan](2026-12-08-feature-plan.md) on 8 December 
 
 | #   | Block                                               | Status      | Pull request                                           | Notes                                                                                                         |
 | --- | --------------------------------------------------- | ----------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| 0   | Database changes for the whole plan (one migration) | PR open     | [#52](https://github.com/Mikiasjeza/nexus-app/pull/52) | Migration `20261208120000_add_feature_plan_schema`. The owner runs it on the live database, then it is merged |
-| 1   | Shareable verified-skill pages `/v/{id}`            | not started |                                                        |                                                                                                               |
+| 0   | Database changes for the whole plan (one migration) | merged      | [#52](https://github.com/Mikiasjeza/nexus-app/pull/52) | Merged; the owner ran the migration on the live database |
+| 1   | Shareable verified-skill pages `/v/{id}`            | merged      | [#53](https://github.com/Mikiasjeza/nexus-app/pull/53) | Merged |
 | 2   | Employer plans with configurable prices             | merged      | [#51](https://github.com/Mikiasjeza/nexus-app/pull/51) | No price changes (decision 1). No migration, no new required variables                                        |
 | 3   | Talent-pool notes and saved-candidate alerts        | PR open     | [#54](https://github.com/Mikiasjeza/nexus-app/pull/54) | Built on `feat/plan-schema`; merges after block 0. No new variables. Alert emails need Resend (decision 7)    |
 | 4   | Invite current employees to verify skills           | not started |                                                        |                                                                                                               |
@@ -40,7 +40,6 @@ Most blocks add tables or columns, and production migrations are the owner's to 
 
 ## Waiting on the owner
 
-- Run the block 0 migration on the live database, after taking a Neon backup branch of `vercel-dev`: from the `feat/plan-schema` branch, `npx prisma migrate status` and then `npx prisma migrate deploy` with the live database's direct (non-pooler) `DATABASE_URL`, as for earlier migrations. It is additive (five new columns, nullable or with defaults; seven new tables; two backfills; nothing dropped) and safe while the current deployment is live. Then [#52](https://github.com/Mikiasjeza/nexus-app/pull/52) is merged. Merging it first would break the live site.
 - Block 3 ([#54](https://github.com/Mikiasjeza/nexus-app/pull/54)) needs nothing new from you: no new variables, and its tables come with the block 0 migration. It merges after block 0. Its daily alert emails go out only when `RESEND_API_KEY` (Secret) and `EMAIL_FROM` (Config) are set; without them, teams still get bell notifications.
 - Optional, only when you want to change a price (block 2): create a new Stripe Price, then set `NEXT_PUBLIC_PLAN_PRICE_<TIER>_CENTS` (Config) and `STRIPE_<TIER>_PRICE_ID` (Config) and redeploy (docs/BILLING.md, "Changing a price"). New employer tiers wait until you name them and set their prices.
 

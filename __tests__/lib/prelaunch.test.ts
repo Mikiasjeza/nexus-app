@@ -68,6 +68,9 @@ describe('isPrelaunchPublic', () => {
     '/api/waitlist/join',
     '/api/jobs/alerts/unsubscribe',
     '/.well-known/security.txt',
+    '/v/0123456789ab',
+    '/v/0123456789ab/badge.png',
+    '/api/v/0123456789ab/view',
   ])('keeps %s public', (path) => {
     expect(isPrelaunchPublic(path)).toBe(true)
   })

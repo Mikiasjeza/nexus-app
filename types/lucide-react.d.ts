@@ -82,6 +82,7 @@ declare module 'lucide-react' {
   export const Share2: LucideIcon
   export const Grid: LucideIcon
   export const List: LucideIcon
+  export const Link2: LucideIcon
   export const GripVertical: LucideIcon
   export const Cookie: LucideIcon
   export const BadgeCheck: LucideIcon
