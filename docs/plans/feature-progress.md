@@ -10,7 +10,7 @@ The owner approved [the feature plan](2026-12-08-feature-plan.md) on 8 December 
 | 1   | Shareable verified-skill pages `/v/{id}`            | merged        | [#53](https://github.com/Mikiasjeza/nexus-app/pull/53) | Built on block 0. No new variables                                                                                                    |
 | 2   | Employer plans with configurable prices             | merged        | [#51](https://github.com/Mikiasjeza/nexus-app/pull/51) | No price changes (decision 1). No migration, no new required variables                                                                |
 | 3   | Talent-pool notes and saved-candidate alerts        | not started   |                                                        |                                                                                                                                       |
-| 4   | Invite current employees to verify skills           | not started   |                                                        |                                                                                                                                       |
+| 4   | Invite current employees to verify skills           | PR open       | [#55](https://github.com/Mikiasjeza/nexus-app/pull/55) | No new environment variables                                                                                                          |
 | 5   | Monthly digest of newly verified candidates         | not started   |                                                        |                                                                                                                                       |
 | 6   | Harder to fake, easier to trust                     | part 1 merged | [#57](https://github.com/Mikiasjeza/nexus-app/pull/57) | Part 1: 12-month expiry and GitHub commit history. Part 1 is merged. Part 2 (follow-up questions, employer evidence view) not started |
 | 7   | Evidence beyond code                                | PR open       | [#59](https://github.com/Mikiasjeza/nexus-app/pull/59) | Design, Data and Writing evidence; profile ownership codes. Needs block 0 merged first; no new variables                              |
@@ -40,6 +40,7 @@ Most blocks add tables or columns, and production migrations are the owner's to 
 
 ## Waiting on the owner
 
+- Block 4 ([#55](https://github.com/Mikiasjeza/nexus-app/pull/55)) needs nothing new from you: no new variables. Invite emails go out only when `RESEND_API_KEY` (Secret) and `EMAIL_FROM` (Config) are set; without them, the employees page gives you a link to send each person yourself, and people who already have an account also see the invite under the bell.
 - Optional, only when you want to change a price (block 2): create a new Stripe Price, then set `NEXT_PUBLIC_PLAN_PRICE_<TIER>_CENTS` (Config) and `STRIPE_<TIER>_PRICE_ID` (Config) and redeploy (docs/BILLING.md, "Changing a price"). New employer tiers wait until you name them and set their prices.
 
 ## Rules for anyone building this
