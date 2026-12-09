@@ -13,7 +13,7 @@ The owner approved [the feature plan](2026-12-08-feature-plan.md) on 8 December 
 | 4   | Invite current employees to verify skills           | not started |                                                        |                                                                                                               |
 | 5   | Monthly digest of newly verified candidates         | not started |                                                        |                                                                                                               |
 | 6   | Harder to fake, easier to trust                     | not started |                                                        | May be split into two pull requests                                                                           |
-| 7   | Evidence beyond code                                | not started |                                                        |                                                                                                               |
+| 7   | Evidence beyond code                                | PR open     | [#59](https://github.com/Mikiasjeza/nexus-app/pull/59) | Design, Data and Writing evidence; profile ownership codes. Needs block 0 merged first; no new variables      |
 | 8   | Open Badges 3.0 credentials                         | not started |                                                        | Needs `OB_ISSUER_PRIVATE_KEY` (Secret) and `OB_ISSUER_KEY_ID` (Config)                                        |
 | 9   | Candidate notifications                             | not started |                                                        |                                                                                                               |
 
@@ -41,6 +41,7 @@ Most blocks add tables or columns, and production migrations are the owner's to 
 ## Waiting on the owner
 
 - Run the block 0 migration on the live database, after taking a Neon backup branch of `vercel-dev`: from the `feat/plan-schema` branch, `npx prisma migrate status` and then `npx prisma migrate deploy` with the live database's direct (non-pooler) `DATABASE_URL`, as for earlier migrations. It is additive (five new columns, nullable or with defaults; seven new tables; two backfills; nothing dropped) and safe while the current deployment is live. Then [#52](https://github.com/Mikiasjeza/nexus-app/pull/52) is merged. Merging it first would break the live site.
+- Block 7 ([#59](https://github.com/Mikiasjeza/nexus-app/pull/59)) needs nothing new from you beyond the block 0 migration: no new environment variables, no new migration.
 - Optional, only when you want to change a price (block 2): create a new Stripe Price, then set `NEXT_PUBLIC_PLAN_PRICE_<TIER>_CENTS` (Config) and `STRIPE_<TIER>_PRICE_ID` (Config) and redeploy (docs/BILLING.md, "Changing a price"). New employer tiers wait until you name them and set their prices.
 
 ## Rules for anyone building this

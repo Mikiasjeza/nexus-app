@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation'
 import { getSkillPillarDetail, getSkillPillarForName } from '@/lib/skills-taxonomy'
 import AppPageShell from '@/components/Layout/AppPageShell'
 import PageHeader from '@/components/Layout/PageHeader'
+import OwnedProfiles from '@/components/verification/OwnedProfiles'
 import {
   MAX_UPLOAD_BYTES,
   TEXT_UPLOAD_EXTENSIONS,
@@ -23,7 +24,15 @@ const UPLOAD_ACCEPT = UPLOAD_EXTENSIONS.map((ext) => `.${ext}`).join(',')
 const isTextUpload = (file: File) =>
   (TEXT_UPLOAD_EXTENSIONS as readonly string[]).includes(fileExtension(file.name))
 
-type EvidenceTypeId = 'code' | 'video' | 'document' | 'audio' | 'project'
+type EvidenceTypeId =
+  | 'code'
+  | 'design'
+  | 'data'
+  | 'writing'
+  | 'video'
+  | 'document'
+  | 'audio'
+  | 'project'
 
 const evidenceTypes: Array<{
   id: EvidenceTypeId
@@ -36,6 +45,9 @@ const evidenceTypes: Array<{
   helperText: string
   needsUrl: boolean
   supportsUrl: boolean
+  /** Shown under the link field; defaults to the GitHub note. */
+  urlPlaceholder?: string
+  urlHint?: string
 }> = [
   {
     id: 'code',
@@ -53,6 +65,54 @@ const evidenceTypes: Array<{
     helperText: 'Paste the most important code or architecture excerpt.',
     needsUrl: false,
     supportsUrl: true,
+  },
+  {
+    id: 'design',
+    name: 'Design Proof',
+    shortName: 'Design',
+    description:
+      'Link a Figma file or a Behance or Dribbble project and explain the design decisions behind it.',
+    requirements: ['Link the work', 'Explain the problem and your choices', 'Say what was yours'],
+    examples: ['Product flow', 'Design system', 'Brand identity', 'Case study'],
+    primaryLabel: 'Design summary',
+    helperText: 'The brief, the decisions you made and why, and which parts were yours.',
+    needsUrl: true,
+    supportsUrl: true,
+    urlPlaceholder: 'https://www.figma.com/design/… or https://dribbble.com/shots/…',
+    urlHint:
+      'Nexus reads the page. It counts as your work when the profile it belongs to is confirmed under Profiles you own.',
+  },
+  {
+    id: 'data',
+    name: 'Data Proof',
+    shortName: 'Data',
+    description:
+      'Link a Kaggle notebook, dataset or competition profile and summarise the analysis.',
+    requirements: ['Link the notebook or dataset', 'State the question', 'Report the result'],
+    examples: ['Kaggle notebook', 'Published dataset', 'Competition entry', 'Model write-up'],
+    primaryLabel: 'Analysis summary',
+    helperText: 'The question, the data, the methods you used and what you found.',
+    needsUrl: true,
+    supportsUrl: true,
+    urlPlaceholder: 'https://www.kaggle.com/code/yourname/…',
+    urlHint:
+      'Nexus reads the page. It counts as your work when the profile it belongs to is confirmed under Profiles you own.',
+  },
+  {
+    id: 'writing',
+    name: 'Writing Proof',
+    shortName: 'Writing',
+    description:
+      'Link an article on Medium, Substack or your own site. Nexus reads the text itself.',
+    requirements: ['Link the published piece', 'Name the audience', 'Say what it achieved'],
+    examples: ['Technical article', 'Essay', 'Newsletter issue', 'Documentation'],
+    primaryLabel: 'About this piece',
+    helperText: 'Who it was written for, what it set out to do, and any response it got.',
+    needsUrl: true,
+    supportsUrl: true,
+    urlPlaceholder: 'https://yourname.substack.com/p/…',
+    urlHint:
+      'Nexus reads the page. It counts as your work when the profile it belongs to is confirmed under Profiles you own.',
   },
   {
     id: 'video',
@@ -414,8 +474,8 @@ export default function VerificationPage() {
     if (selectedEvidenceType.needsUrl && !trimmedUrl) {
       addToast({
         type: 'error',
-        title: 'Project URL required',
-        message: 'Add a live link or repository for project-based verification.',
+        title: 'Link required',
+        message: `Add a link to the work for ${selectedEvidenceType.shortName.toLowerCase()} evidence.`,
       })
       return
     }
@@ -730,7 +790,11 @@ export default function VerificationPage() {
               {selectedEvidenceType.supportsUrl && (
                 <div>
                   <label htmlFor="evidence-url" className="metalab-label">
-                    {selectedEvidenceType.needsUrl ? 'Live link or repository' : 'Link (optional)'}
+                    {selectedEvidenceType.needsUrl
+                      ? selectedEvidenceType.urlPlaceholder
+                        ? 'Link to the work'
+                        : 'Live link or repository'
+                      : 'Link (optional)'}
                   </label>
                   <input
                     id="evidence-url"
@@ -738,11 +802,13 @@ export default function VerificationPage() {
                     value={evidenceUrl}
                     onChange={(event) => setEvidenceUrl(event.target.value)}
                     className="metalab-input"
-                    placeholder="https://github.com/you/project"
+                    placeholder={
+                      selectedEvidenceType.urlPlaceholder ?? 'https://github.com/you/project'
+                    }
                   />
                   <p className="mt-2 text-sm text-ink-faint">
-                    GitHub repositories count as your work when your linked GitHub account
-                    contributed to them.
+                    {selectedEvidenceType.urlHint ??
+                      'GitHub repositories count as your work when your linked GitHub account contributed to them.'}
                   </p>
                 </div>
               )}
@@ -881,6 +947,8 @@ export default function VerificationPage() {
             )}
           </section>
         </div>
+
+        {!isLoadingData && <OwnedProfiles canEdit={Boolean(user) && !isGuestPreview} />}
 
         {/* History */}
         <section aria-labelledby="history-heading" className="mt-24">
