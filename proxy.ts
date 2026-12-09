@@ -53,6 +53,8 @@ const PUBLIC_PATHS = [
   '/assessments', // Catalog, details and practice rounds (attempts are below)
   '/verify', // Public credential checks
   '/api/verify/',
+  '/v/', // Public verified-skill pages, their badge and preview card
+  '/api/v/', // View count for those pages
   '/api/assessments', // Each route checks its own auth and answers 401 as JSON
   '/api/health',
   '/api/version',

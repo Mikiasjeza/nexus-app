@@ -7,6 +7,7 @@ import { Edit2, Trash2 } from 'lucide-react'
 import { Skill } from '@/lib/types'
 import { LEVEL_LABELS } from '@/lib/utils/constants'
 import { getSkillPillarDetail, normalizeSkillCategory } from '@/lib/skills-taxonomy'
+import ShareSkillButtons from './ShareSkillButtons'
 
 interface SkillCardProps {
   skill: Skill
@@ -52,6 +53,13 @@ function Actions({ skill, onEdit, onDelete }: Omit<SkillCardProps, 'viewMode'>) 
   )
 }
 
+/** A verified, public, published skill has a public page to share. */
+function shareable(skill: Skill): skill is Skill & { publicId: string } {
+  return Boolean(
+    skill.verified && skill.publicId && skill.visibility !== 'private' && skill.status !== 'draft'
+  )
+}
+
 /** One skill: a ruled row in the list view, a raised card in the grid view. */
 function SkillCard({ skill, onEdit, onDelete, viewMode = 'grid' }: SkillCardProps) {
   const pillar = getSkillPillarDetail(normalizeSkillCategory(skill.category)).shortLabel
@@ -73,6 +81,7 @@ function SkillCard({ skill, onEdit, onDelete, viewMode = 'grid' }: SkillCardProp
         <span className="text-ink-muted">{level}</span>
         <Status verified={skill.verified} />
         <Actions skill={skill} onEdit={onEdit} onDelete={onDelete} />
+        {shareable(skill) && <ShareSkillButtons skill={skill} className="md:col-span-5" />}
       </div>
     )
   }
@@ -111,6 +120,9 @@ function SkillCard({ skill, onEdit, onDelete, viewMode = 'grid' }: SkillCardProp
         </p>
         <Actions skill={skill} onEdit={onEdit} onDelete={onDelete} />
       </div>
+      {shareable(skill) && (
+        <ShareSkillButtons skill={skill} className="mt-4 border-t border-line pt-4" />
+      )}
     </article>
   )
 }
