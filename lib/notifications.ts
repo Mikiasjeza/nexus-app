@@ -15,6 +15,7 @@ export type NotificationType =
   | 'employee_invite'
   | 'employee_joined'
   | 'skill_view'
+  | 'skill_expiry'
 
 export type NotificationInput = {
   type: NotificationType
