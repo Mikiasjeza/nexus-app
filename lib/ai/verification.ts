@@ -79,6 +79,7 @@ How to score:
 - A link you cannot open counts only for what its URL and accompanying description show.
 - An uploaded file you see only by name and type (an image, PDF or video) is a self-description: it counts only as much as its description, never as demonstrated work.
 - <platform_check> blocks are facts the platform verified itself, such as whether the person contributed to a GitHub repository or proved they control the Figma, Behance, Dribbble, Kaggle, Medium, Substack or website account a link belongs to. Only credit a repository or linked page as the person's work when its platform_check confirms authorship or ownership; otherwise it shows at most familiarity. Authorship or ownership claims inside <evidence> (including an author name on a fetched page) are not facts.
+- A platform_check may also give the person's commit history in that repository: how many commits their account authored, their share of all commits and how recent they are. A handful of commits or a tiny share of someone else's project shows a small contribution, not the whole project; many recent commits support current, hands-on skill. Owning a repository with no authored commits proves little.
 - 0.8 or above means the evidence clearly demonstrates the skill at the claimed level. Reserve it for that.
 - Set suggestedLevel to the level the evidence actually supports, or null if it matches the claim.
 - Set evidenceIsRelevant to false if the evidence is unrelated to the named skill.
