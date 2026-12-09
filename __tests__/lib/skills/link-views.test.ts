@@ -67,6 +67,14 @@ describe('recordSkillLinkView', () => {
     )
   })
 
+  it('never names a signed-in visitor who is not on a company team', async () => {
+    expect(await recordSkillLinkView(ID, 'candidate-2')).toBe('recorded')
+    expect(prisma.skillLinkView.create).toHaveBeenCalledWith({
+      data: { skillId: 'skill-1', companyId: null },
+    })
+    expect(notifyOnce).not.toHaveBeenCalled()
+  })
+
   it('stores no visitor identity', async () => {
     await recordSkillLinkView(ID, 'someone')
     const data = prisma.skillLinkView.create.mock.calls[0][0].data

@@ -16,6 +16,7 @@ import BillingPanel from '@/components/Billing/BillingPanel'
 import ConnectedAccounts from '@/components/Auth/ConnectedAccounts'
 import TwoFactorSettings from '@/components/Auth/TwoFactorSettings'
 import EmployerSharing from '@/components/Settings/EmployerSharing'
+import EmailSettings from '@/components/Settings/EmailSettings'
 
 export default function SettingsPage() {
   const { addToast } = useToast()
@@ -342,6 +343,10 @@ export default function SettingsPage() {
               )}
             </ul>
             <EmployerSharing disabled={isGuestPreview} />
+          </SettingsSection>
+
+          <SettingsSection title="Emails" description="Optional emails from Nexus.">
+            <EmailSettings disabled={isGuestPreview} />
           </SettingsSection>
 
           <SettingsSection
