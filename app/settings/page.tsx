@@ -15,6 +15,7 @@ import PageHeader from '@/components/Layout/PageHeader'
 import BillingPanel from '@/components/Billing/BillingPanel'
 import ConnectedAccounts from '@/components/Auth/ConnectedAccounts'
 import TwoFactorSettings from '@/components/Auth/TwoFactorSettings'
+import EmployerSharing from '@/components/Settings/EmployerSharing'
 
 export default function SettingsPage() {
   const { addToast } = useToast()
@@ -31,6 +32,7 @@ export default function SettingsPage() {
     bio: '',
     publicProfile: false,
     discoverableByEmployers: false,
+    openToWork: false,
   })
   const isGuestPreview = user?.id === 'guest-user'
 
@@ -46,6 +48,7 @@ export default function SettingsPage() {
             bio: currentUser.bio || '',
             publicProfile: currentUser.publicProfile,
             discoverableByEmployers: currentUser.discoverableByEmployers ?? false,
+            openToWork: currentUser.openToWork ?? false,
           })
         }
       } catch (error) {
@@ -285,6 +288,21 @@ export default function SettingsPage() {
                   }
                 />
               </li>
+              <li className="flex items-start justify-between gap-6 py-5">
+                <div>
+                  <p className="font-medium">Open to work</p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                    Tell employers you are looking. Only companies that can already see you (public
+                    profile and discoverable) see it, and teams that saved you get a heads-up when
+                    you switch it on.
+                  </p>
+                </div>
+                <ToggleSwitch
+                  ariaLabel="Open to work"
+                  checked={formData.openToWork}
+                  onChange={(checked: boolean) => setFormData({ ...formData, openToWork: checked })}
+                />
+              </li>
               {formData.publicProfile && shareLink && (
                 <li className="py-5">
                   <label htmlFor="settings-share-link" className="font-medium">
@@ -323,6 +341,7 @@ export default function SettingsPage() {
                 </li>
               )}
             </ul>
+            <EmployerSharing disabled={isGuestPreview} />
           </SettingsSection>
 
           <SettingsSection

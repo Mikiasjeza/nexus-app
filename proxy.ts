@@ -15,6 +15,7 @@ const PUBLIC_PATHS = [
   '/', // Landing
   '/coming-soon', // Pre-launch page (also reachable directly)
   '/api/waitlist/', // Launch waitlist: join, confirm, unsubscribe
+  '/api/email/unsubscribe', // One-click unsubscribe links in alert and digest emails
   // Files for search engines, browsers and link previews. Signed-out visitors
   // and crawlers must get them, not the login page.
   '/robots.txt',
@@ -30,6 +31,8 @@ const PUBLIC_PATHS = [
   '/pricing',
   '/employers', // Public page for the hiring side
   '/employer/invite', // Team invite link; signed-out visitors are offered sign-in
+  '/employee-invite', // Employee invite link (block 4); signed-out visitors are offered sign-in
+  '/api/employee-invite', // Reads an invite by its token; accepting checks the session itself
   '/terms',
   '/privacy',
   '/cookies',

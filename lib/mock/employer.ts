@@ -184,7 +184,15 @@ export function guestPoolDetail(id: string) {
   if (!pool) return null
   return {
     ...pool,
-    candidates: GUEST_CANDIDATES.filter((c) => pool.candidateIds.includes(c.id)),
+    candidates: GUEST_CANDIDATES.filter((c) => pool.candidateIds.includes(c.id)).map((c, i) => ({
+      ...c,
+      openToWork: i === 0,
+      note: i === 0 ? 'Strong design-system work. Ask about accessibility testing.' : null,
+      addedAt: pool.createdAt,
+    })),
+    // The sample shows notes but, like every guest action, cannot change them.
+    notesAllowed: true,
+    canEditNotes: false,
   }
 }
 

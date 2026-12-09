@@ -145,3 +145,21 @@ describe('estimateCostUsd', () => {
     expect(estimateCostUsd('some-unknown-model', 1000, 1000)).toBe(0)
   })
 })
+
+describe('follow-up questions in the verification reply', () => {
+  it('accepts replies with and without followUpQuestions', () => {
+    expect(parseVerificationResult(JSON.stringify(strong)).followUpQuestions).toBeUndefined()
+    const withQuestions = parseVerificationResult(
+      JSON.stringify({ ...strong, followUpQuestions: ['Why did you memoise this hook?'] })
+    )
+    expect(withQuestions.followUpQuestions).toEqual(['Why did you memoise this hook?'])
+  })
+
+  it('does not fail a whole check over a very long question', () => {
+    const long = 'x'.repeat(2000)
+    expect(
+      parseVerificationResult(JSON.stringify({ ...strong, followUpQuestions: [long] }))
+        .followUpQuestions
+    ).toEqual([long])
+  })
+})

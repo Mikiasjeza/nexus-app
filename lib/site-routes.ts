@@ -22,6 +22,7 @@ export const KNOWN_TOP_SEGMENTS = new Set([
   'cookies',
   'copyright',
   'dashboard',
+  'employee-invite',
   'employer',
   'employers',
   'how-it-works',

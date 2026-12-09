@@ -12,8 +12,13 @@ export type NotificationType =
   | 'applied'
   | 'message'
   | 'job_alert'
+  | 'pool_alert'
+  | 'verified_digest'
+  | 'employee_invite'
+  | 'employee_joined'
   | 'skill_view'
   | 'skill_expiry'
+  | 'skill_follow_up'
 
 export type NotificationInput = {
   type: NotificationType

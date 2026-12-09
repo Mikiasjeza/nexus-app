@@ -6,7 +6,7 @@ import { File, Upload, X } from 'lucide-react'
 import Button from '@/components/UI/Button'
 import { useToast } from '@/components/UI/ToastProvider'
 import { aiApi, authApi, skillsApi } from '@/lib/api'
-import type { AnalysisHistoryItem, EvidenceInput } from '@/lib/api/ai'
+import type { AnalysisHistoryItem, EvidenceInput, FollowUpAnswerResponse } from '@/lib/api/ai'
 import type { Skill, User } from '@/lib/types'
 import { useRouter } from 'next/navigation'
 import { getSkillPillarDetail, getSkillPillarForName } from '@/lib/skills-taxonomy'
@@ -14,6 +14,7 @@ import AppPageShell from '@/components/Layout/AppPageShell'
 import PageHeader from '@/components/Layout/PageHeader'
 import OwnedProfiles from '@/components/verification/OwnedProfiles'
 import ShareSkillButtons from '@/components/Skills/ShareSkillButtons'
+import FollowUpQuestions from '@/components/Skills/FollowUpQuestions'
 import {
   MAX_UPLOAD_BYTES,
   TEXT_UPLOAD_EXTENSIONS,
@@ -553,7 +554,9 @@ export default function VerificationPage() {
         model: response.data.model,
         verified: response.data.verified,
         createdAt: response.data.createdAt,
+        followUp: response.data.followUp ?? null,
       }
+      const awaitingAnswers = response.data.followUp?.status === 'pending'
 
       setAnalysisResult(savedAnalysis)
       setRecentAnalyses((prev) =>
@@ -574,10 +577,16 @@ export default function VerificationPage() {
 
       addToast({
         type: 'success',
-        title: response.data.verified ? 'Skill verified' : 'Analysis complete',
-        message: response.data.verified
-          ? `${selectedSkill.name} now has a verified signal on your profile.`
-          : 'AI finished scoring your evidence and saved the result.',
+        title: awaitingAnswers
+          ? 'Evidence passed'
+          : response.data.verified
+            ? 'Skill verified'
+            : 'Analysis complete',
+        message: awaitingAnswers
+          ? `Answer the follow-up questions and ${selectedSkill.name} shows as verified.`
+          : response.data.verified
+            ? `${selectedSkill.name} now has a verified signal on your profile.`
+            : 'AI finished scoring your evidence and saved the result.',
       })
 
       resetEvidenceInputs()
@@ -593,6 +602,35 @@ export default function VerificationPage() {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  // Answers graded: update the result, the history row and the skill's badge.
+  const handleFollowUpAnswered = (
+    analysis: AnalysisHistoryItem,
+    result: FollowUpAnswerResponse['data']
+  ) => {
+    const updated = { ...analysis, verified: result.verified, followUp: result.followUp }
+    setAnalysisResult(updated)
+    setRecentAnalyses((prev) =>
+      prev.map((item) =>
+        item.skillId === analysis.skillId
+          ? { ...item, verified: result.verified, ...(item.id === analysis.id ? updated : {}) }
+          : item
+      )
+    )
+    setSkills((prev) =>
+      prev.map((skill) =>
+        skill.id === analysis.skillId
+          ? {
+              ...skill,
+              verified: result.verified,
+              verifiedAt: result.verified
+                ? (result.followUp.answeredAt ?? skill.verifiedAt)
+                : skill.verifiedAt,
+            }
+          : skill
+      )
+    )
   }
 
   const level = (value: string | null | undefined) =>
@@ -921,7 +959,11 @@ export default function VerificationPage() {
                       {shownResult.verified && (
                         <span className="h-1.5 w-1.5 rounded-full bg-verified" aria-hidden />
                       )}
-                      {shownResult.verified ? 'Verified' : 'Not verified yet'}
+                      {shownResult.followUp?.status === 'pending'
+                        ? 'Passed, pending your answers'
+                        : shownResult.verified
+                          ? 'Verified'
+                          : 'Not verified yet'}
                     </p>
                     <p className="mt-1 text-ink-faint">
                       {shownResult.suggestedLevel && shownResult.suggestedLevel !== claimedLevel
@@ -934,6 +976,16 @@ export default function VerificationPage() {
                 {shareSkill?.publicId && (
                   <ShareSkillButtons
                     skill={{ ...shareSkill, publicId: shareSkill.publicId }}
+                    className="mt-6 border-b border-line pb-6"
+                  />
+                )}
+
+                {shownResult.followUp && !isSampleResult && (
+                  <FollowUpQuestions
+                    key={`${shownResult.id}-${shownResult.followUp.status}`}
+                    followUp={shownResult.followUp}
+                    skillName={shownResult.skillName}
+                    onAnswered={(result) => handleFollowUpAnswered(shownResult, result)}
                     className="mt-6 border-b border-line pb-6"
                   />
                 )}
@@ -1008,9 +1060,25 @@ export default function VerificationPage() {
                       {formatRelativeTime(analysis.createdAt)}
                     </p>
                   </div>
-                  <p className="line-clamp-2 max-w-[60ch] text-[0.9375rem] leading-relaxed text-ink-muted">
-                    {analysis.explanation}
-                  </p>
+                  <div>
+                    <p className="line-clamp-2 max-w-[60ch] text-[0.9375rem] leading-relaxed text-ink-muted">
+                      {analysis.explanation}
+                    </p>
+                    {analysis.followUp?.status === 'pending' && !showsSamples && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAnalysisResult(analysis)
+                          document
+                            .getElementById('result-heading')
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                        }}
+                        className="metalab-link mt-2 text-sm"
+                      >
+                        Answer the follow-up questions
+                      </button>
+                    )}
+                  </div>
                   <div className="flex items-baseline gap-3 md:justify-end">
                     <span className="display-number text-4xl leading-none">
                       {Math.round(analysis.confidenceScore * 100)}
