@@ -44,7 +44,14 @@ jest.mock('@/lib/db', () => ({
             r.verified === where.verified &&
             r.visibility === where.visibility &&
             r.status === where.status &&
-            r.user.publicProfile === where.user.publicProfile
+            r.user.publicProfile === where.user.publicProfile &&
+            // Block 6: verified within the last 12 months (or not dated yet).
+            (!where.OR ||
+              where.OR.some((c: { verifiedAt: null | { gt: Date } }) =>
+                c.verifiedAt === null
+                  ? r.verifiedAt === null
+                  : r.verifiedAt !== null && r.verifiedAt > c.verifiedAt.gt
+              ))
         )
         if (!row) return null
         // Return only what was selected, like Prisma.
@@ -92,6 +99,7 @@ ROWS.push(
   base({ publicId: 'aaaaaaaaaaaa', visibility: 'private' }),
   base({ publicId: 'bbbbbbbbbbbb', status: 'draft' }),
   base({ publicId: 'cccccccccccc', verified: false }),
+  base({ publicId: 'ffffffffffff', verifiedAt: new Date('2024-01-01T00:00:00Z') }),
   base({
     publicId: 'dddddddddddd',
     user: { ...base({}).user, publicProfile: false },
@@ -177,6 +185,7 @@ describe('with the issuer key', () => {
     ['unpublished skill', 'bbbbbbbbbbbb'],
     ['unverified skill', 'cccccccccccc'],
     ['private passport', 'dddddddddddd'],
+    ['verification older than 12 months', 'ffffffffffff'],
     ['unknown id', 'eeeeeeeeeeee'],
     ['internal id', 'internal-skill-id'],
   ])('gives 404 for a %s', async (_label, id) => {

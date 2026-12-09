@@ -1,7 +1,8 @@
 /**
  * Turn a GitHub repository link into evidence the AI can actually assess:
  * languages, dependencies, README and, crucially, whether the submitter
- * contributed to it. Without that last check anyone could link a famous
+ * contributed to it, with how many commits their account authored and how
+ * recently. Without that last check anyone could link a famous
  * repository and claim its authors' skills.
  *
  * Reads public data only. Set GITHUB_TOKEN (a token with no scopes is enough)
@@ -33,6 +34,51 @@ export function parseGitHubRepoUrl(url: string): { owner: string; repo: string }
   } catch {
     return null
   }
+}
+
+/** Commits in the repository that GitHub attributes to the submitter's account. */
+export type CommitHistory = {
+  /** Commits found authored by the account (counted up to MAX_COMMITS_COUNTED). */
+  authored: number
+  /** True when there were more than we counted. */
+  capped: boolean
+  /** All commits in the repository's default branch history, from the contributors list. */
+  total: number | null
+  firstAt: string | null
+  lastAt: string | null
+}
+
+export const MAX_COMMITS_COUNTED = 300
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * A platform fact about the submitter's own commits: how many, what share of
+ * the repository and how recent. Contains only numbers and dates, never text
+ * from the repository.
+ */
+export function describeCommitHistory(history: CommitHistory, now: Date = new Date()): string {
+  if (history.authored === 0) {
+    return 'Commit history: GitHub shows no commits in this repository authored by the submitter’s linked account.'
+  }
+  const count = history.capped ? `more than ${MAX_COMMITS_COUNTED}` : String(history.authored)
+  const parts = [`Commit history: ${count} commits authored by the submitter’s linked account`]
+  if (history.total && history.total > 0) {
+    const share = Math.min(100, Math.round((history.authored / history.total) * 100))
+    parts[0] += ` (about ${share}% of the ${history.total} commits GitHub counts for the repository)`
+  }
+  parts[0] += '.'
+  if (history.lastAt) {
+    const days = Math.max(
+      0,
+      Math.floor((now.getTime() - new Date(history.lastAt).getTime()) / DAY_MS)
+    )
+    parts.push(`Most recent: ${history.lastAt.slice(0, 10)} (${days} days ago).`)
+  }
+  if (history.firstAt && history.firstAt !== history.lastAt) {
+    parts.push(`Earliest counted: ${history.firstAt.slice(0, 10)}.`)
+  }
+  return parts.join(' ')
 }
 
 export function describeAuthorship(authorship: Authorship): string {
@@ -70,28 +116,99 @@ async function fileText(
   }
 }
 
+async function listContributors(octokit: Octokit, owner: string, repo: string) {
+  try {
+    return await octokit.paginate(octokit.rest.repos.listContributors, {
+      owner,
+      repo,
+      per_page: 100,
+    })
+  } catch {
+    // Very large repositories can't list contributors.
+    return null
+  }
+}
+
 async function findAuthorship(
   octokit: Octokit,
   owner: string,
   repo: string,
   ownerId: number,
   submitterGithubId: string | null
-): Promise<Authorship> {
-  if (!submitterGithubId) return { kind: 'unconfirmed' }
-  if (String(ownerId) === submitterGithubId) return { kind: 'owner' }
-  try {
-    const contributors = await octokit.paginate(octokit.rest.repos.listContributors, {
-      owner,
-      repo,
-      per_page: 100,
-    })
-    const match = contributors.find((c) => String(c.id) === submitterGithubId)
-    return match
+): Promise<{ authorship: Authorship; totalCommits: number | null }> {
+  if (!submitterGithubId) return { authorship: { kind: 'unconfirmed' }, totalCommits: null }
+  const contributors = await listContributors(octokit, owner, repo)
+  const totalCommits = contributors
+    ? contributors.reduce((sum, c) => sum + (c.contributions ?? 0), 0)
+    : null
+  if (String(ownerId) === submitterGithubId) return { authorship: { kind: 'owner' }, totalCommits }
+  // Without a contributors list, don't assume either way.
+  if (!contributors) return { authorship: { kind: 'unconfirmed' }, totalCommits }
+  const match = contributors.find((c) => String(c.id) === submitterGithubId)
+  return {
+    authorship: match
       ? { kind: 'contributor', contributions: match.contributions }
-      : { kind: 'not_contributor' }
+      : { kind: 'not_contributor' },
+    totalCommits,
+  }
+}
+
+/** The account's current login (logins can be renamed; the numeric id can't). */
+async function currentLogin(octokit: Octokit, githubId: string): Promise<string | null> {
+  if (!/^\d+$/.test(githubId)) return null
+  try {
+    const { data } = await octokit.request('GET /user/{account_id}', {
+      account_id: Number(githubId),
+    })
+    return typeof data.login === 'string' ? data.login : null
   } catch {
-    // Very large repositories can't list contributors; don't assume either way.
-    return { kind: 'unconfirmed' }
+    return null
+  }
+}
+
+/**
+ * Commits authored by the account, newest first, counted up to
+ * MAX_COMMITS_COUNTED. Null when GitHub couldn't be asked.
+ */
+async function findCommitHistory(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  githubId: string,
+  totalCommits: number | null
+): Promise<CommitHistory | null> {
+  const login = await currentLogin(octokit, githubId)
+  if (!login) return null
+  try {
+    const dates: string[] = []
+    let capped = false
+    for (let page = 1; page <= MAX_COMMITS_COUNTED / 100; page++) {
+      const { data } = await octokit.rest.repos.listCommits({
+        owner,
+        repo,
+        author: login,
+        per_page: 100,
+        page,
+      })
+      for (const commit of data) {
+        // Only commits GitHub links to this exact account, not a look-alike name.
+        if (!commit.author || String(commit.author.id) !== githubId) continue
+        const date = commit.commit.author?.date ?? commit.commit.committer?.date
+        if (date) dates.push(date)
+      }
+      if (data.length < 100) break
+      if (page === MAX_COMMITS_COUNTED / 100) capped = true
+    }
+    const sorted = [...dates].sort()
+    return {
+      authored: dates.length,
+      capped,
+      total: totalCommits,
+      firstAt: sorted[0] ?? null,
+      lastAt: sorted[sorted.length - 1] ?? null,
+    }
+  } catch {
+    return null
   }
 }
 
@@ -126,7 +243,7 @@ export async function describeGitHubRepository(
     }
   }
 
-  const [languages, readme, authorship, ...manifests] = await Promise.all([
+  const [languages, readme, { authorship, totalCommits }, ...manifests] = await Promise.all([
     octokit.rest.repos
       .listLanguages({ owner, repo })
       .then(({ data }) => data)
@@ -138,6 +255,12 @@ export async function describeGitHubRepository(
     findAuthorship(octokit, owner, repo, repoData.owner.id, submitterGithubId),
     ...MANIFESTS.map((path) => fileText(octokit, owner, repo, path)),
   ])
+
+  // Only for accounts that own or contributed: there is nothing to count otherwise.
+  const history =
+    submitterGithubId && (authorship.kind === 'owner' || authorship.kind === 'contributor')
+      ? await findCommitHistory(octokit, owner, repo, submitterGithubId, totalCommits)
+      : null
 
   const totalBytes = Object.values(languages).reduce((sum, bytes) => sum + bytes, 0)
   const languageSummary = Object.entries(languages)
@@ -158,7 +281,9 @@ export async function describeGitHubRepository(
     readme ? `README (start):\n${readme.slice(0, README_CHARS)}` : '',
   ]
   return {
-    authorship: describeAuthorship(authorship),
+    authorship: [describeAuthorship(authorship), history ? describeCommitHistory(history) : '']
+      .filter(Boolean)
+      .join(' '),
     details: sections.filter(Boolean).join('\n\n'),
   }
 }

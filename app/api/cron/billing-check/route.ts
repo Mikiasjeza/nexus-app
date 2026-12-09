@@ -2,7 +2,8 @@
  * GET /api/cron/billing-check — run daily by Vercel Cron (vercel.json).
  * Alerts (to Sentry) on AI spend against AI_MONTHLY_BUDGET_USD, failing
  * Stripe webhooks and mismatched prices, and frees lapsed promotion holds.
- * Also deletes camera proctoring stills older than 30 days.
+ * Also deletes camera proctoring stills older than 30 days, and ends skill
+ * verifications after 12 months with reminders (lib/skills/expiry-job.ts).
  * Vercel sends `Authorization: Bearer $CRON_SECRET`; without the secret
  * configured, the check refuses to run.
  */
@@ -10,6 +11,7 @@
 import { NextResponse } from 'next/server'
 import { runBillingCheck } from '@/lib/billing/admin'
 import { purgeOldSnapshots } from '@/lib/assessments/snapshot-retention'
+import { runSkillExpiry } from '@/lib/skills/expiry-job'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,8 +28,13 @@ export async function GET(request: Request) {
     console.error('Snapshot cleanup failed:', error)
     return null
   })
+  // Skill expiry also runs on its own, so neither job can stop the other.
+  const skillExpiry = await runSkillExpiry().catch((error) => {
+    console.error('Skill expiry failed:', error)
+    return null
+  })
   try {
-    return NextResponse.json({ ...(await runBillingCheck()), snapshotsDeleted })
+    return NextResponse.json({ ...(await runBillingCheck()), snapshotsDeleted, skillExpiry })
   } catch (error) {
     console.error('Billing check failed:', error)
     return NextResponse.json({ error: 'Billing check failed' }, { status: 500 })

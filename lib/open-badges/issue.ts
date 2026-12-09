@@ -16,6 +16,7 @@ import {
   normaliseCredentialId,
   publicCredential,
 } from '@/lib/assessments/verify'
+import { verificationExpiresAt } from '@/lib/skills/expiry'
 import { isPublicSkillId, loadPublicSkill } from '@/lib/skills/public-page'
 import { assessmentCredential, signCredentialJwt, skillCredential } from './credential'
 import { issuerKeys } from './keys'
@@ -32,7 +33,9 @@ export async function buildCredential(rawId: string, origin: string): Promise<Bu
     const skill = await loadPublicSkill(id)
     if (!skill) return null
     if (!skill.verifiedAt) throw new Error('Verified skill has no verified date yet')
-    return skillCredential({ ...skill, verifiedAt: skill.verifiedAt }, origin)
+    // Valid for 12 months from the verified date (decision 9, block 6's helper).
+    const validUntil = verificationExpiresAt(skill.verifiedAt)?.toISOString() ?? null
+    return skillCredential({ ...skill, verifiedAt: skill.verifiedAt, validUntil }, origin)
   }
   const credentialId = normaliseCredentialId(id)
   if (!CREDENTIAL_ID_PATTERN.test(credentialId)) return null
