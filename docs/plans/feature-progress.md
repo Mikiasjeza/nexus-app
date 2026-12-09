@@ -14,7 +14,7 @@ The owner approved [the feature plan](2026-12-08-feature-plan.md) on 8 December 
 | 5   | Monthly digest of newly verified candidates         | not started |                                                        |                                                                                                               |
 | 6   | Harder to fake, easier to trust                     | not started |                                                        | May be split into two pull requests                                                                           |
 | 7   | Evidence beyond code                                | not started |                                                        |                                                                                                               |
-| 8   | Open Badges 3.0 credentials                         | not started |                                                        | Needs `OB_ISSUER_PRIVATE_KEY` (Secret) and `OB_ISSUER_KEY_ID` (Config)                                        |
+| 8   | Open Badges 3.0 credentials                         | in progress |                                                        | Needs `OB_ISSUER_PRIVATE_KEY` (Secret) and `OB_ISSUER_KEY_ID` (Config)                                        |
 | 9   | Candidate notifications                             | not started |                                                        |                                                                                                               |
 
 Status values: not started, in progress, PR open, waiting on owner, merged.
