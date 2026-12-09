@@ -4,18 +4,18 @@ The owner approved [the feature plan](2026-12-08-feature-plan.md) on 8 December 
 
 ## Status
 
-| #   | Block                                               | Status      | Pull request | Notes                                                                  |
-| --- | --------------------------------------------------- | ----------- | ------------ | ---------------------------------------------------------------------- |
-| 0   | Database changes for the whole plan (one migration) | not started |              | The owner runs the migration on the live database, then it is merged   |
-| 1   | Shareable verified-skill pages `/v/{id}`            | not started |              |                                                                        |
-| 2   | Employer plans with configurable prices             | PR open     | (link below) | No price changes (decision 1). No migration, no new required variables |
-| 3   | Talent-pool notes and saved-candidate alerts        | not started |              |                                                                        |
-| 4   | Invite current employees to verify skills           | not started |              |                                                                        |
-| 5   | Monthly digest of newly verified candidates         | not started |              |                                                                        |
-| 6   | Harder to fake, easier to trust                     | not started |              | May be split into two pull requests                                    |
-| 7   | Evidence beyond code                                | not started |              |                                                                        |
-| 8   | Open Badges 3.0 credentials                         | not started |              | Needs `OB_ISSUER_PRIVATE_KEY` (Secret) and `OB_ISSUER_KEY_ID` (Config) |
-| 9   | Candidate notifications                             | not started |              |                                                                        |
+| #   | Block                                               | Status      | Pull request                                           | Notes                                                                  |
+| --- | --------------------------------------------------- | ----------- | ------------------------------------------------------ | ---------------------------------------------------------------------- |
+| 0   | Database changes for the whole plan (one migration) | not started |                                                        | The owner runs the migration on the live database, then it is merged   |
+| 1   | Shareable verified-skill pages `/v/{id}`            | not started |                                                        |                                                                        |
+| 2   | Employer plans with configurable prices             | PR open     | [#51](https://github.com/Mikiasjeza/nexus-app/pull/51) | No price changes (decision 1). No migration, no new required variables |
+| 3   | Talent-pool notes and saved-candidate alerts        | not started |                                                        |                                                                        |
+| 4   | Invite current employees to verify skills           | not started |                                                        |                                                                        |
+| 5   | Monthly digest of newly verified candidates         | not started |                                                        |                                                                        |
+| 6   | Harder to fake, easier to trust                     | not started |                                                        | May be split into two pull requests                                    |
+| 7   | Evidence beyond code                                | not started |                                                        |                                                                        |
+| 8   | Open Badges 3.0 credentials                         | not started |                                                        | Needs `OB_ISSUER_PRIVATE_KEY` (Secret) and `OB_ISSUER_KEY_ID` (Config) |
+| 9   | Candidate notifications                             | not started |                                                        |                                                                        |
 
 Status values: not started, in progress, PR open, waiting on owner, merged.
 
