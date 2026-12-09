@@ -48,6 +48,17 @@ describe('proxy in pre-launch mode', () => {
     expect(passesThrough(visit('/auth/login'))).toBe(true)
   })
 
+  it('keeps Open Badge credentials and the issuer document public (block 8)', () => {
+    for (const path of [
+      '/v/0123456789ab/credential.json',
+      '/v/0123456789ab/credential.jwt',
+      '/v/NX-ABCD-EFGH-JKLM/credential.json',
+      '/.well-known/did.json',
+    ]) {
+      expect(passesThrough(visit(path))).toBe(true)
+    }
+  })
+
   it('sends signed-out visitors from app pages to Coming Soon', () => {
     for (const path of ['/dashboard', '/assessments', '/marketplace', '/pricing', '/admin']) {
       expect(toComingSoon(visit(path))).toBe(true)

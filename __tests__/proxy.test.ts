@@ -25,6 +25,10 @@ describe('proxy', () => {
       '/v/0123456789ab/badge.png',
       '/v/0123456789ab/opengraph-image',
       '/api/v/0123456789ab/view',
+      '/v/0123456789ab/credential.json',
+      '/v/0123456789ab/credential.jwt',
+      '/v/NX-ABCD-EFGH-JKLM/credential.jwt',
+      '/.well-known/did.json',
     ]) {
       expect(redirectsToLogin(visit(path))).toBe(false)
     }

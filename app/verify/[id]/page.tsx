@@ -3,6 +3,8 @@ import Link from 'next/link'
 import AppPageShell from '@/components/Layout/AppPageShell'
 import PageHeader from '@/components/Layout/PageHeader'
 import { publicCredential, type PublicCredential } from '@/lib/assessments/verify'
+import { openBadgesEnabled } from '@/lib/open-badges/keys'
+import OpenBadgeDownload from '@/components/Skills/OpenBadgeDownload'
 
 export const dynamic = 'force-dynamic'
 
@@ -151,6 +153,13 @@ export default async function VerifyCredentialPage({ params }: Props) {
             </dd>
           </div>
         </dl>
+
+        {/* Hidden until the issuer key is set up (block 8); never for the sample. */}
+        {openBadgesEnabled() &&
+          !credential.sample &&
+          (credential.status === 'ACTIVE' || credential.status === 'EXPIRED') && (
+            <OpenBadgeDownload credentialPath={`/v/${credential.id}/credential`} />
+          )}
 
         {credential.measures.length > 0 && (
           <section aria-labelledby="measured-heading" className="mt-12">
