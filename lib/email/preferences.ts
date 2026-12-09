@@ -1,6 +1,7 @@
 /**
  * Email preferences and one-click unsubscribe links, shared by the saved-candidate
- * alert emails (block 3) and the monthly digest (block 5). One `EmailPreference`
+ * alert emails (block 3), the monthly digest (block 5) and the candidates' daily
+ * notification summary (block 9). One `EmailPreference`
  * row per person, created the first time they get one of these emails; no row
  * means the defaults in the schema. Only the SHA-256 hash of the unsubscribe
  * token is stored, and each email carries a fresh token (as job alerts do).
@@ -41,6 +42,38 @@ export async function newUnsubscribeToken(userId: string): Promise<string> {
     update: { unsubscribeTokenHash },
   })
   return token
+}
+
+/** Whether this person gets each kind of email (the schema defaults when no row exists). */
+export async function getEmailPreferences(userId: string): Promise<Record<EmailList, boolean>> {
+  const row = await prisma.emailPreference.findUnique({
+    where: { userId },
+    select: { alertEmails: true, digestEmails: true, notificationEmails: true },
+  })
+  return {
+    alerts: row?.alertEmails ?? true,
+    digest: row?.digestEmails ?? true,
+    notifications: row?.notificationEmails ?? false,
+  }
+}
+
+/** Turn one kind of email on or off from Settings. Creates the row on first use. */
+export async function setEmailPreference(
+  userId: string,
+  list: EmailList,
+  enabled: boolean
+): Promise<void> {
+  const field = LIST_FIELD[list]
+  await prisma.emailPreference.upsert({
+    where: { userId },
+    // A random placeholder hash: no link exists until the first email is sent.
+    create: {
+      userId,
+      unsubscribeTokenHash: hashUnsubscribeToken(randomBytes(24).toString('base64url')),
+      [field]: enabled,
+    },
+    update: { [field]: enabled },
+  })
 }
 
 export function unsubscribeUrl(base: string, token: string, list: EmailList): string {
