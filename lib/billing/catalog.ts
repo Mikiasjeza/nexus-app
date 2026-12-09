@@ -13,11 +13,11 @@
  */
 
 import * as Sentry from '@sentry/nextjs'
-import { PLAN_INFO, type SubscriptionPlan } from '@/lib/plans'
+import { PLAN_INFO, type PaidPlan, type SubscriptionPlan } from '@/lib/plans'
 import { stripe, stripeMode } from './stripe-client'
 
 /** Environment variable holding each paid plan's Stripe price id. */
-export const PRICE_ENV: Record<Exclude<SubscriptionPlan, 'free'>, string> = {
+export const PRICE_ENV: Record<PaidPlan, string> = {
   pro: 'STRIPE_PRO_PRICE_ID',
   career_plus: 'STRIPE_CAREER_PLUS_PRICE_ID',
   business: 'STRIPE_BUSINESS_PRICE_ID',
@@ -31,9 +31,7 @@ export function priceIdFor(plan: SubscriptionPlan): string | null {
 /** The plan a Stripe price belongs to in this environment. */
 export function planForPriceId(priceId: string | null | undefined): SubscriptionPlan | null {
   if (!priceId) return null
-  const match = (Object.keys(PRICE_ENV) as Exclude<SubscriptionPlan, 'free'>[]).find(
-    (plan) => priceIdFor(plan) === priceId
-  )
+  const match = (Object.keys(PRICE_ENV) as PaidPlan[]).find((plan) => priceIdFor(plan) === priceId)
   return match ?? null
 }
 
