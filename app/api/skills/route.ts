@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getSessionUserId, hasGuestPreviewSession } from '@/lib/auth/session'
 import { mapSkill } from '@/lib/skills-mapper'
+import { employerViewCounts } from '@/lib/skills/link-views'
 import { dbErrorResponse } from '@/lib/db-error'
 import { env } from '@/lib/config/env'
 import { guestSkills } from '@/lib/mock/guest'
@@ -23,7 +24,16 @@ export async function GET() {
       include: { evidence: true, history: { orderBy: { timestamp: 'desc' } } },
       orderBy: [{ order: 'asc' }, { updatedAt: 'desc' }],
     })
-    return NextResponse.json(skills.map(mapSkill))
+    // "X employers viewed this" on each skill; the list still loads without it.
+    const views = await employerViewCounts(skills.filter((s) => s.verified).map((s) => s.id)).catch(
+      (error) => {
+        console.error('Skill page view counts unavailable:', error)
+        return new Map<string, number>()
+      }
+    )
+    return NextResponse.json(
+      skills.map((s) => ({ ...mapSkill(s), employerViews: views.get(s.id) ?? 0 }))
+    )
   } catch (e) {
     console.error('Skills list error:', e)
     return NextResponse.json({ error: 'Failed to load skills' }, { status: 500 })

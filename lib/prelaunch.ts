@@ -64,6 +64,8 @@ const PUBLIC_PREFIXES = [
   '/coming-soon/', // its share image
   '/api/waitlist/', // Coming Soon waitlist: join, confirm, unsubscribe
   '/api/jobs/alerts/unsubscribe', // one-click unsubscribe links in emails
+  '/v/', // verified-skill pages people put on their resumes (block 1)
+  '/api/v/', // their view count
 ]
 
 export function isPrelaunchPublic(pathname: string): boolean {
