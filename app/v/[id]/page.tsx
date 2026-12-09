@@ -4,6 +4,8 @@ import AppPageShell from '@/components/Layout/AppPageShell'
 import PageHeader from '@/components/Layout/PageHeader'
 import SkillViewBeacon from '@/components/Skills/SkillViewBeacon'
 import { loadPublicSkill, type PublicSkill } from '@/lib/skills/public-page'
+import { openBadgesEnabled } from '@/lib/open-badges/keys'
+import OpenBadgeDownload from '@/components/Skills/OpenBadgeDownload'
 import { getSessionUserId } from '@/lib/auth/session'
 import {
   EVIDENCE_LINK_SECONDS,
@@ -127,6 +129,11 @@ export default async function PublicSkillPage({ params }: Props) {
             </div>
           )}
         </dl>
+
+        {/* Hidden until the issuer key is set up (block 8). */}
+        {openBadgesEnabled() && skill.verifiedAt && (
+          <OpenBadgeDownload credentialPath={`/v/${skill.publicId}/credential`} />
+        )}
 
         <section aria-labelledby="evidence-heading" className="mt-12 border-t border-line pt-8">
           <h2 id="evidence-heading" className="text-base font-medium">

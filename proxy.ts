@@ -40,7 +40,7 @@ const PUBLIC_PATHS = [
   '/accessibility',
   '/copyright',
   '/security',
-  '/.well-known/', // security.txt
+  '/.well-known/', // security.txt, did.json (Open Badges issuer)
   '/monitoring', // Sentry tunnel: error reports from logged-out pages too
   '/_vercel/', // Vercel Web Analytics (only loads with consent)
   '/status', // Public status page
@@ -54,7 +54,7 @@ const PUBLIC_PATHS = [
   '/assessments', // Catalog, details and practice rounds (attempts are below)
   '/verify', // Public credential checks
   '/api/verify/',
-  '/v/', // Public verified-skill pages, their badge and preview card
+  '/v/', // Public verified-skill pages, badge, preview card and Open Badge credentials
   '/api/v/', // View count for those pages
   '/api/assessments', // Each route checks its own auth and answers 401 as JSON
   '/api/health',
