@@ -4,7 +4,7 @@
  * A page exists only when all of these hold (decision 4):
  *  - the person's passport is public (User.publicProfile)
  *  - the skill is public and published
- *  - the skill is verified
+ *  - the skill is verified, within the last 12 months
  * Anything else answers "not found", so a private skill can't be probed.
  * The page shows the person's name, the skill, its level and dates. Evidence
  * and the AI's reasoning are never part of this public view.
@@ -13,6 +13,7 @@
 import { prisma } from '@/lib/db'
 import { isPublicSkillId, levelLabel, skillValidUntil } from './public-links'
 import { fillMissingVerifiedAt } from './verified-at'
+import { liveVerifiedWhere } from './expiry'
 
 export * from './public-links'
 
@@ -29,10 +30,11 @@ export type PublicSkill = {
 }
 
 /** The database conditions for a skill that may have a public page. */
-export function publicSkillWhere(publicId: string) {
+export function publicSkillWhere(publicId: string, now: Date = new Date()) {
   return {
     publicId,
-    verified: true,
+    // Verified, and verified within the last 12 months (lib/skills/expiry.ts).
+    ...liveVerifiedWhere(now),
     visibility: 'public',
     status: 'published',
     user: { publicProfile: true },

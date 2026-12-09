@@ -12,6 +12,7 @@ import { getSessionUserId, isGuestRequest } from '@/lib/auth/session'
 import { rateLimit } from '@/lib/utils/rateLimit'
 import { resolveSkillPillarQuery } from '@/lib/skills-taxonomy'
 import { jobPillars, parseTalentTerms, rankTalent } from '@/lib/employer/talent-ranking'
+import { withLiveVerification } from '@/lib/skills/expiry'
 
 export const dynamic = 'force-dynamic'
 
@@ -94,6 +95,7 @@ export async function GET(request: Request) {
             name: true,
             level: true,
             verified: true,
+            verifiedAt: true,
             category: true,
           },
         },
@@ -101,7 +103,16 @@ export async function GET(request: Request) {
       take: limit * 2, // Fetch extra to filter/sort
     })
 
-    const ranked = rankTalent(discoverableUsers, {
+    // Verifications last 12 months: an expired one ranks and shows as unverified.
+    const now = new Date()
+    const withLiveSkills = discoverableUsers.map((u) => ({
+      ...u,
+      skills: u.skills.map(({ verifiedAt, ...skill }) => ({
+        ...skill,
+        verified: withLiveVerification({ verified: skill.verified, verifiedAt }, now).verified,
+      })),
+    }))
+    const ranked = rankTalent(withLiveSkills, {
       skillNames,
       hasTargetJob: Boolean(targetJob),
       targetJobSkills: targetJob?.skills ?? [],
