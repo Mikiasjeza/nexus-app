@@ -13,6 +13,8 @@ export type NotificationType =
   | 'message'
   | 'job_alert'
   | 'pool_alert'
+  | 'employee_invite'
+  | 'employee_joined'
   | 'skill_view'
   | 'skill_expiry'
 

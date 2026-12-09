@@ -55,6 +55,7 @@ const employerColumns: FooterColumn[] = [
       { label: 'Find talent', href: '/employer/talent' },
       { label: 'Jobs', href: '/employer/jobs' },
       { label: 'Shortlists', href: '/employer/pools' },
+      { label: 'Employees', href: '/employer/employees' },
     ],
   },
   { ...company, links: [...company.links, { label: 'For candidates', href: '/dashboard' }] },

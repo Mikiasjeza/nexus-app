@@ -31,6 +31,8 @@ const PUBLIC_PATHS = [
   '/pricing',
   '/employers', // Public page for the hiring side
   '/employer/invite', // Team invite link; signed-out visitors are offered sign-in
+  '/employee-invite', // Employee invite link (block 4); signed-out visitors are offered sign-in
+  '/api/employee-invite', // Reads an invite by its token; accepting checks the session itself
   '/terms',
   '/privacy',
   '/cookies',
