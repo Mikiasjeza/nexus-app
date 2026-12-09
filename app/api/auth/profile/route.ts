@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getSessionUserId } from '@/lib/auth/session'
+import { alertSavedCandidate } from '@/lib/employer/alerts'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +21,7 @@ export async function PATCH(request: Request) {
       'shareableId',
       'customSlug',
       'discoverableByEmployers',
+      'openToWork',
     ] as const
     const updates: Record<string, unknown> = {}
     for (const key of allowed) {
@@ -42,15 +44,30 @@ export async function PATCH(request: Request) {
           return NextResponse.json({ error: 'This username is already taken' }, { status: 409 })
         }
         updates.shareableId = slug
+      } else if (key === 'openToWork') {
+        if (typeof body[key] !== 'boolean') {
+          return NextResponse.json({ error: 'openToWork must be true or false' }, { status: 400 })
+        }
+        updates.openToWork = body[key]
       } else {
         updates[key] = body[key]
       }
     }
 
+    // Switching "open to work" on tells the teams that saved this person (block 3).
+    const before =
+      updates.openToWork === true
+        ? await prisma.user.findUnique({ where: { id: userId }, select: { openToWork: true } })
+        : null
+
     const user = await prisma.user.update({
       where: { id: userId },
       data: updates,
     })
+
+    if (before && !before.openToWork && user.openToWork) {
+      await alertSavedCandidate(userId, { kind: 'open_to_work' })
+    }
 
     return NextResponse.json({
       id: user.id,
@@ -64,6 +81,7 @@ export async function PATCH(request: Request) {
       emailVerified: user.emailVerified,
       onboardingComplete: user.onboardingComplete,
       discoverableByEmployers: user.discoverableByEmployers,
+      openToWork: user.openToWork,
       createdAt: user.createdAt.toISOString(),
     })
   } catch (e) {

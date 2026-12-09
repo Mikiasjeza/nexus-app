@@ -15,6 +15,7 @@ const PUBLIC_PATHS = [
   '/', // Landing
   '/coming-soon', // Pre-launch page (also reachable directly)
   '/api/waitlist/', // Launch waitlist: join, confirm, unsubscribe
+  '/api/email/unsubscribe', // One-click unsubscribe links in alert and digest emails
   // Files for search engines, browsers and link previews. Signed-out visitors
   // and crawlers must get them, not the login page.
   '/robots.txt',

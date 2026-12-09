@@ -11,6 +11,7 @@ export const guestUser: User = {
   emailVerified: false,
   onboardingComplete: true,
   discoverableByEmployers: false,
+  openToWork: false,
 }
 
 export const guestSkills: Skill[] = [
