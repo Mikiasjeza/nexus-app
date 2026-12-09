@@ -24,10 +24,18 @@ describe('loadPublicSkill', () => {
 
   it('only finds verified, public, published skills on public passports', async () => {
     prisma.skill.findFirst.mockResolvedValue(null)
+    const before = Date.now()
     expect(await loadPublicSkill('0123456789AB')).toBeNull()
-    expect(prisma.skill.findFirst.mock.calls[0][0].where).toEqual({
+    const where = prisma.skill.findFirst.mock.calls[0][0].where
+    // Verified within the last 12 months (block 6, lib/skills/expiry.ts).
+    const since: Date = where.OR[1].verifiedAt.gt
+    const yearAgo = new Date(before)
+    yearAgo.setUTCMonth(yearAgo.getUTCMonth() - 12)
+    expect(Math.abs(since.getTime() - yearAgo.getTime())).toBeLessThan(60_000)
+    expect(where).toEqual({
       publicId: '0123456789ab',
       verified: true,
+      OR: [{ verifiedAt: null }, { verifiedAt: { gt: since } }],
       visibility: 'public',
       status: 'published',
       user: { publicProfile: true },
