@@ -8,7 +8,11 @@
  * summary sent" (no migration, decision 11), so each run covers a fixed window:
  * the 24 hours up to the start of the hour the run starts in. The cron runs at
  * the same hour every day, so the windows follow each other without overlaps or
- * gaps and nothing is listed twice. Notifications already read in the bell are
+ * gaps and nothing is listed twice. If the cron runs again in the same hour,
+ * nobody gets a second email: sending one refreshes the person's
+ * `EmailPreference` row, and rows changed since the window closed are skipped
+ * (a switch turned on after the window closed starts with the next window).
+ * Notifications already read in the bell are
  * left out, and so are the employer notifications that have their own emails.
  *
  * Without Resend (`RESEND_API_KEY` and `EMAIL_FROM`) nothing is sent and the
@@ -67,7 +71,7 @@ export async function sendNotificationSummaries(
       createdAt: { gte: start, lt: end },
       readAt: null,
       type: { notIn: SUMMARY_EXCLUDED_TYPES },
-      user: { emailPreference: { is: { notificationEmails: true } } },
+      user: { emailPreference: { is: { notificationEmails: true, updatedAt: { lt: end } } } },
     },
     orderBy: { createdAt: 'desc' },
     select: { userId: true, title: true, body: true, href: true },

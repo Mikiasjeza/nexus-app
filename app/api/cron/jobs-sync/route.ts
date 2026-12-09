@@ -37,20 +37,22 @@ export async function GET(request: Request) {
       console.error('Job alerts failed:', error)
       alerts = { error: 'alerts failed' }
     }
+    let notificationSummaries: SummaryReport | { error: string }
+    try {
+      // Before the alert emails, which refresh the same preference rows that
+      // stop a second summary in one hour. Stops early enough to leave the
+      // digest its share of the time limit.
+      notificationSummaries = await sendNotificationSummaries(new Date(), startedAt + 40_000)
+    } catch (error) {
+      console.error('Notification summaries failed:', error)
+      notificationSummaries = { error: 'notification summaries failed' }
+    }
     let candidateAlerts: { sent: number; skipped: number } | { error: string }
     try {
       candidateAlerts = await sendDailyAlertEmails()
     } catch (error) {
       console.error('Saved-candidate alert emails failed:', error)
       candidateAlerts = { error: 'candidate alerts failed' }
-    }
-    let notificationSummaries: SummaryReport | { error: string }
-    try {
-      // Stops early enough to leave the digest its share of the time limit.
-      notificationSummaries = await sendNotificationSummaries(new Date(), startedAt + 40_000)
-    } catch (error) {
-      console.error('Notification summaries failed:', error)
-      notificationSummaries = { error: 'notification summaries failed' }
     }
     let digest: DigestReport | { error: string }
     try {

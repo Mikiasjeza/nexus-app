@@ -86,7 +86,11 @@ describe('sendNotificationSummaries', () => {
     expect(SUMMARY_EXCLUDED_TYPES).toEqual(
       expect.arrayContaining(['pool_alert', 'verified_digest'])
     )
-    expect(where.user).toEqual({ emailPreference: { is: { notificationEmails: true } } })
+    expect(where.user).toEqual({
+      emailPreference: {
+        is: { notificationEmails: true, updatedAt: { lt: new Date('2026-12-10T06:00:00Z') } },
+      },
+    })
   })
 
   it('sends nothing when there is nothing new', async () => {
