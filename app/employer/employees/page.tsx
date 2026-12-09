@@ -47,8 +47,8 @@ function Progress({ employee }: { employee: Employee }) {
   if (!employee.visible) {
     return (
       <p className="mt-2 text-sm text-ink-muted">
-        Accepted. Their passport is private or hidden from employers, so their skills stay hidden
-        until they make it public.
+        Their passport is private or hidden from employers, so their skills stay hidden until they
+        make it public.
       </p>
     )
   }
