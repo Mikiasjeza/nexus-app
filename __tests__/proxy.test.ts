@@ -19,6 +19,17 @@ const redirectsToLogin = (response: Response) =>
   response.status === 307 && (response.headers.get('location') ?? '').includes('/auth/login')
 
 describe('proxy', () => {
+  it('lets signed-out visitors open verified-skill pages, their badge and view count', () => {
+    for (const path of [
+      '/v/0123456789ab',
+      '/v/0123456789ab/badge.png',
+      '/v/0123456789ab/opengraph-image',
+      '/api/v/0123456789ab/view',
+    ]) {
+      expect(redirectsToLogin(visit(path))).toBe(false)
+    }
+  })
+
   it('lets signed-out visitors load the pricing page and its plan data', () => {
     expect(redirectsToLogin(visit('/pricing'))).toBe(false)
     expect(redirectsToLogin(visit('/api/billing/plans'))).toBe(false)

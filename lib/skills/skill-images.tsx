@@ -102,7 +102,7 @@ export function renderSkillBadge(skill: PublicSkill) {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', fontSize: 26, color: MUTED }}>
         <div style={{ color: INK }}>{skill.holder.name}</div>
-        {verified && <div style={{ marginTop: 6 }}>Verified {verified}</div>}
+        {verified && <div style={{ marginTop: 6 }}>{`Verified ${verified}`}</div>}
       </div>
     </div>,
     { width: 600, height: 600 }

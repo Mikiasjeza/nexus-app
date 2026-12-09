@@ -12,6 +12,7 @@
 
 import { prisma } from '@/lib/db'
 import { isPublicSkillId, levelLabel, skillValidUntil } from './public-links'
+import { fillMissingVerifiedAt } from './verified-at'
 
 export * from './public-links'
 
@@ -45,21 +46,34 @@ export async function loadPublicSkill(publicId: string): Promise<PublicSkill | n
   const skill = await prisma.skill.findFirst({
     where: publicSkillWhere(id),
     select: {
+      id: true,
       publicId: true,
       name: true,
       level: true,
+      verified: true,
       verifiedAt: true,
+      updatedAt: true,
       user: { select: { name: true, shareableId: true } },
     },
   })
   if (!skill) return null
+  let verifiedAt = skill.verifiedAt
+  if (!verifiedAt) {
+    // Verified between the block 0 migration and this code (decision 12).
+    verifiedAt = await fillMissingVerifiedAt([skill])
+      .then((filled) => filled.get(skill.id) ?? null)
+      .catch((error) => {
+        console.error('Verified date fill failed:', error)
+        return null
+      })
+  }
   return {
     publicId: skill.publicId,
     skillName: skill.name,
     level: skill.level,
     levelLabel: levelLabel(skill.level),
-    verifiedAt: skill.verifiedAt?.toISOString() ?? null,
-    validUntil: skillValidUntil(skill.verifiedAt),
+    verifiedAt: verifiedAt?.toISOString() ?? null,
+    validUntil: skillValidUntil(verifiedAt),
     holder: { name: skill.user.name, shareableId: skill.user.shareableId },
   }
 }
