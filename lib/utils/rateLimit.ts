@@ -54,7 +54,7 @@ export function rateLimit(
 
 // Cleanup old entries periodically
 if (typeof window === 'undefined') {
-  setInterval(() => {
+  const cleanup = setInterval(() => {
     const now = Date.now()
     Object.keys(store).forEach((key) => {
       if (store[key].resetTime < now) {
@@ -62,4 +62,6 @@ if (typeof window === 'undefined') {
       }
     })
   }, 60000) // Clean up every minute
+  // Don't keep the process alive just for this timer (tests, scripts).
+  cleanup.unref?.()
 }

@@ -37,6 +37,7 @@ export const KNOWN_TOP_SEGMENTS = new Set([
   'skills',
   'status',
   'terms',
+  'v',
   'verification',
   'verify',
   // app/ metadata files

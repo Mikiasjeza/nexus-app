@@ -28,6 +28,12 @@ export interface Skill {
   visibility?: 'public' | 'private' // Visibility toggle
   status?: 'draft' | 'published' // Draft vs published
   history?: SkillHistoryEntry[] // Change history
+  /** Id of the public page /v/{publicId}; the page exists only while the skill is verified and public. */
+  publicId?: string
+  /** When the skill was last verified (ISO). */
+  verifiedAt?: string
+  /** How many different employers viewed the skill's public page (owner only). */
+  employerViews?: number
 }
 
 export interface SkillHistoryEntry {

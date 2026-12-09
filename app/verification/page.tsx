@@ -13,6 +13,7 @@ import { getSkillPillarDetail, getSkillPillarForName } from '@/lib/skills-taxono
 import AppPageShell from '@/components/Layout/AppPageShell'
 import PageHeader from '@/components/Layout/PageHeader'
 import OwnedProfiles from '@/components/verification/OwnedProfiles'
+import ShareSkillButtons from '@/components/Skills/ShareSkillButtons'
 import {
   MAX_UPLOAD_BYTES,
   TEXT_UPLOAD_EXTENSIONS,
@@ -561,7 +562,13 @@ export default function VerificationPage() {
       setSkills((prev) =>
         prev.map((skill) =>
           // The latest analysis decides, so a badge can also be withdrawn.
-          skill.id === selectedSkill.id ? { ...skill, verified: response.data.verified } : skill
+          skill.id === selectedSkill.id
+            ? {
+                ...skill,
+                verified: response.data.verified,
+                verifiedAt: response.data.verified ? response.data.createdAt : skill.verifiedAt,
+              }
+            : skill
         )
       )
 
@@ -594,6 +601,18 @@ export default function VerificationPage() {
   // Visitors who can't run a check see a labelled sample of what one returns.
   const isSampleResult = !analysisResult && showsSamples
   const shownResult = analysisResult ?? (isSampleResult ? guestSampleAnalyses[0] : null)
+  // A freshly verified, public skill can be shared straight from the result.
+  const shareSkill =
+    analysisResult?.verified && !isSampleResult
+      ? skills.find(
+          (s) =>
+            s.id === analysisResult.skillId &&
+            s.verified &&
+            s.publicId &&
+            s.visibility !== 'private' &&
+            s.status !== 'draft'
+        )
+      : undefined
   const claimedLevel = isSampleResult ? shownResult?.skillLevel : selectedSkill?.level
 
   return (
@@ -911,6 +930,13 @@ export default function VerificationPage() {
                     </p>
                   </div>
                 </div>
+
+                {shareSkill?.publicId && (
+                  <ShareSkillButtons
+                    skill={{ ...shareSkill, publicId: shareSkill.publicId }}
+                    className="mt-6 border-b border-line pb-6"
+                  />
+                )}
 
                 <p className="mt-6 text-[0.9375rem] leading-relaxed text-ink">
                   {shownResult.explanation}

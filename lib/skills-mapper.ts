@@ -29,6 +29,8 @@ export function mapSkill(s: PrismaSkillWithRelations): Skill {
     updatedAt: s.updatedAt.toISOString(),
     tags: s.tags,
     verified: s.verified,
+    publicId: s.publicId,
+    verifiedAt: s.verifiedAt?.toISOString() ?? undefined,
     order: s.order,
     visibility: (s.visibility as 'public' | 'private') || 'public',
     status: (s.status as 'draft' | 'published') || 'published',
