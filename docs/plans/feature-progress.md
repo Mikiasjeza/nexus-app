@@ -4,18 +4,18 @@ The owner approved [the feature plan](2026-12-08-feature-plan.md) on 8 December 
 
 ## Status
 
-| #   | Block                                               | Status      | Pull request | Notes                                                                                                         |
-| --- | --------------------------------------------------- | ----------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
-| 0   | Database changes for the whole plan (one migration) | PR open     |              | Migration `20261208120000_add_feature_plan_schema`. The owner runs it on the live database, then it is merged |
-| 1   | Shareable verified-skill pages `/v/{id}`            | not started |              |                                                                                                               |
-| 2   | Employer plans with configurable prices             | not started |              | No price changes (decision 1)                                                                                 |
-| 3   | Talent-pool notes and saved-candidate alerts        | not started |              |                                                                                                               |
-| 4   | Invite current employees to verify skills           | not started |              |                                                                                                               |
-| 5   | Monthly digest of newly verified candidates         | not started |              |                                                                                                               |
-| 6   | Harder to fake, easier to trust                     | not started |              | May be split into two pull requests                                                                           |
-| 7   | Evidence beyond code                                | not started |              |                                                                                                               |
-| 8   | Open Badges 3.0 credentials                         | not started |              | Needs `OB_ISSUER_PRIVATE_KEY` (Secret) and `OB_ISSUER_KEY_ID` (Config)                                        |
-| 9   | Candidate notifications                             | not started |              |                                                                                                               |
+| #   | Block                                               | Status      | Pull request                                           | Notes                                                                                                         |
+| --- | --------------------------------------------------- | ----------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| 0   | Database changes for the whole plan (one migration) | PR open     | [#52](https://github.com/Mikiasjeza/nexus-app/pull/52) | Migration `20261208120000_add_feature_plan_schema`. The owner runs it on the live database, then it is merged |
+| 1   | Shareable verified-skill pages `/v/{id}`            | not started |                                                        |                                                                                                               |
+| 2   | Employer plans with configurable prices             | merged      | [#51](https://github.com/Mikiasjeza/nexus-app/pull/51) | No price changes (decision 1). No migration, no new required variables                                        |
+| 3   | Talent-pool notes and saved-candidate alerts        | not started |                                                        |                                                                                                               |
+| 4   | Invite current employees to verify skills           | not started |                                                        |                                                                                                               |
+| 5   | Monthly digest of newly verified candidates         | not started |                                                        |                                                                                                               |
+| 6   | Harder to fake, easier to trust                     | not started |                                                        | May be split into two pull requests                                                                           |
+| 7   | Evidence beyond code                                | not started |                                                        |                                                                                                               |
+| 8   | Open Badges 3.0 credentials                         | not started |                                                        | Needs `OB_ISSUER_PRIVATE_KEY` (Secret) and `OB_ISSUER_KEY_ID` (Config)                                        |
+| 9   | Candidate notifications                             | not started |                                                        |                                                                                                               |
 
 Status values: not started, in progress, PR open, waiting on owner, merged.
 
@@ -39,8 +39,8 @@ Most blocks add tables or columns, and production migrations are the owner's to 
 
 ## Waiting on the owner
 
-- Run the block 0 migration on the live database, after taking a Neon backup branch: on the `feat/plan-schema` branch, `npx prisma migrate deploy` with the live `DATABASE_URL` (as today). It is additive (five new columns, nullable or with defaults; seven new tables; two backfills; nothing dropped) and safe while the current deployment is live. Then merge the block 0 pull request.
-- Connect GitHub for Claude's cloud runs. The first builder run (8 December) stopped with "Claude doesn't have GitHub access to Mikiasjeza/nexus-app". Fix: install the Claude GitHub App on the nexus-app repo at https://github.com/apps/claude/installations/select_target, or reconnect GitHub at https://claude.ai/customize/connectors.
+- Run the block 0 migration on the live database, after taking a Neon backup branch of `vercel-dev`: from the `feat/plan-schema` branch, `npx prisma migrate status` and then `npx prisma migrate deploy` with the live database's direct (non-pooler) `DATABASE_URL`, as for earlier migrations. It is additive (five new columns, nullable or with defaults; seven new tables; two backfills; nothing dropped) and safe while the current deployment is live. Then [#52](https://github.com/Mikiasjeza/nexus-app/pull/52) is merged. Merging it first would break the live site.
+- Optional, only when you want to change a price (block 2): create a new Stripe Price, then set `NEXT_PUBLIC_PLAN_PRICE_<TIER>_CENTS` (Config) and `STRIPE_<TIER>_PRICE_ID` (Config) and redeploy (docs/BILLING.md, "Changing a price"). New employer tiers wait until you name them and set their prices.
 
 ## Rules for anyone building this
 

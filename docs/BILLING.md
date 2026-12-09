@@ -7,11 +7,11 @@ how to go live.
 
 ## Launch stages
 
-| Stage | Plans on sale                                      | Status                                                                                              |
-| ----- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 1     | Free, Pro ($9.99), optional founding offer ($6.99) | Built. Pro is purchasable once Stripe is configured; live charges need explicit approval.           |
-| 2     | Career+ ($19.99)                                   | Shown as "Coming soon" with a waitlist. Opens when its career features exist (see below).           |
-| 3     | Business ($99 per organization)                    | Shown with "Contact Sales" and a waitlist. Opens when employer assessments exist and are validated. |
+| Stage | Plans on sale                                      | Status                                                                                             |
+| ----- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1     | Free, Pro ($9.99), optional founding offer ($6.99) | Built. Pro is purchasable once Stripe is configured; live charges need explicit approval.          |
+| 2     | Career+ ($19.99)                                   | On sale. Career recommendations, skill gaps, learning plans and passport insights.                 |
+| 3     | Business ($49 per company per month)               | On sale for hiring: unlimited jobs, up to 5 teammates. Employer assessments are still coming soon. |
 
 A plan is sold only when `lib/plans.ts` marks it `available`. Nothing that
 isn't built is listed as included: planned items appear under "Coming soon".
@@ -154,20 +154,51 @@ subscribers, promotions, waitlists and webhook failures.
 Set these in Vercel → Settings → Environment Variables. **Secret** values
 can't be viewed again after saving; **Config** values can.
 
-| Variable                         | Type   | What it is                                                                              |
-| -------------------------------- | ------ | --------------------------------------------------------------------------------------- |
-| `STRIPE_SECRET_KEY`              | Secret | Stripe secret key. `sk_test_…` in Preview, `sk_live_…` in Production.                   |
-| `STRIPE_WEBHOOK_SECRET`          | Secret | Signing secret of the webhook endpoint for that environment (`whsec_…`).                |
-| `STRIPE_PRO_PRICE_ID`            | Config | The Pro price (`price_…`), $9.99/month USD, from the same Stripe mode.                  |
-| `STRIPE_CAREER_PLUS_PRICE_ID`    | Config | Career+ price, only once it goes on sale.                                               |
-| `STRIPE_BUSINESS_PRICE_ID`       | Config | Business price, only once it goes on sale.                                              |
-| `BILLING_LIVE_APPROVED`          | Config | `true` is the explicit go-ahead for live charges. Without it, a live key sells nothing. |
-| `STRIPE_PORTAL_CONFIGURATION_ID` | Config | Optional; otherwise created automatically for plan changes.                             |
-| `STRIPE_AUTOMATIC_TAX`           | Config | `true` only after Stripe Tax is set up.                                                 |
-| `AI_MONTHLY_BUDGET_USD`          | Config | Optional AI budget for alerts, e.g. `50`.                                               |
-| `CRON_SECRET`                    | Secret | Any long random string; Vercel Cron sends it to the daily check.                        |
+| Variable                                   | Type   | What it is                                                                                                  |
+| ------------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------- |
+| `STRIPE_SECRET_KEY`                        | Secret | Stripe secret key. `sk_test_…` in Preview, `sk_live_…` in Production.                                       |
+| `STRIPE_WEBHOOK_SECRET`                    | Secret | Signing secret of the webhook endpoint for that environment (`whsec_…`).                                    |
+| `STRIPE_PRO_PRICE_ID`                      | Config | The Pro price (`price_…`), $9.99/month USD, from the same Stripe mode.                                      |
+| `STRIPE_CAREER_PLUS_PRICE_ID`              | Config | Career+ price, only once it goes on sale.                                                                   |
+| `STRIPE_BUSINESS_PRICE_ID`                 | Config | Business price, only once it goes on sale.                                                                  |
+| `NEXT_PUBLIC_PLAN_PRICE_PRO_CENTS`         | Config | Optional. Pro's monthly price in cents (default `999`). Change it only together with `STRIPE_PRO_PRICE_ID`. |
+| `NEXT_PUBLIC_PLAN_PRICE_CAREER_PLUS_CENTS` | Config | Optional. Career+ price in cents (default `1999`), with `STRIPE_CAREER_PLUS_PRICE_ID`.                      |
+| `NEXT_PUBLIC_PLAN_PRICE_BUSINESS_CENTS`    | Config | Optional. Business price in cents (default `4900`), with `STRIPE_BUSINESS_PRICE_ID`.                        |
+| `BILLING_LIVE_APPROVED`                    | Config | `true` is the explicit go-ahead for live charges. Without it, a live key sells nothing.                     |
+| `STRIPE_PORTAL_CONFIGURATION_ID`           | Config | Optional; otherwise created automatically for plan changes.                                                 |
+| `STRIPE_AUTOMATIC_TAX`                     | Config | `true` only after Stripe Tax is set up.                                                                     |
+| `AI_MONTHLY_BUDGET_USD`                    | Config | Optional AI budget for alerts, e.g. `50`.                                                                   |
+| `CRON_SECRET`                              | Secret | Any long random string; Vercel Cron sends it to the daily check.                                            |
 
 `STRIPE_ENTERPRISE_PRICE_ID` is no longer used and can be deleted.
+
+### Changing a price
+
+Prices live in `lib/plans.ts` as code defaults (today's prices) and can be
+overridden per plan without a code change:
+
+1. In Stripe, create a new monthly USD Price for the plan's product at the new
+   amount. Don't edit or archive the old one while people still pay it.
+2. In Vercel, set `NEXT_PUBLIC_PLAN_PRICE_<TIER>_CENTS` to the new amount in
+   cents (for example `5900` for $59) and `STRIPE_<TIER>_PRICE_ID` to the new
+   price id. `<TIER>` is `PRO`, `CAREER_PLUS` or `BUSINESS`.
+3. Redeploy. The pricing page and the company Plan panel show the new amount.
+
+The two values must agree: if the Stripe price costs something other than
+the configured amount, checkout for that plan pauses (`price_mismatch`) and
+the problem is reported, so nobody is charged a price they weren't shown. A
+missing or invalid amount (not a whole number of cents, or under 50) falls
+back to the default. Existing subscribers keep paying their old Stripe price
+until they change plan.
+
+### Employer features
+
+`companyCan(companyId, feature)` in `lib/billing/entitlements.ts` is the one
+gate for employer features (talent-pool notes, saved-candidate alerts,
+employee invites, the monthly digest, the evidence view). Which company plans
+include each feature is set in `COMPANY_FEATURE_PLANS` in `lib/plans.ts`. All
+of them are open to every employer account for now; to put one behind a tier,
+list that tier there.
 
 ## Setting up Stripe in test mode
 

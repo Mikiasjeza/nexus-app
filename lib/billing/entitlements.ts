@@ -9,14 +9,19 @@
 
 import { prisma } from '@/lib/db'
 import {
+  COMPANY_FEATURE_LABELS,
   PLAN_INFO,
+  cheapestCompanyPlanWith,
   cheapestPlanWith,
+  companyPlanHas,
   hasEntitlement,
+  type CompanyFeature,
   type Entitlement,
   type PlanLimits,
   type SubscriptionPlan,
 } from '@/lib/plans'
 import { getEffectivePlan } from '@/lib/plan-usage'
+import { companyPlan } from './company'
 import { effectivePlan } from './status'
 import { usageWindow } from './period'
 import { getAllowanceSummary, type AllowanceSummary } from './usage'
@@ -137,6 +142,36 @@ export async function canCreateEmployerAssessment(companyId: string): Promise<Ac
     }
   }
   return { allowed: true, plan }
+}
+
+/** Whether a company on `plan` may use an employer feature. */
+export function decideCompanyFeature(
+  plan: SubscriptionPlan,
+  feature: CompanyFeature
+): AccessDecision {
+  if (companyPlanHas(plan, feature)) return { allowed: true, plan }
+  const upgradeTo = cheapestCompanyPlanWith(feature)
+  const label = COMPANY_FEATURE_LABELS[feature]
+  return {
+    allowed: false,
+    plan,
+    reason: upgradeTo
+      ? `${label}: part of the ${PLAN_INFO[upgradeTo].name} plan.`
+      : `${label}: not available on your plan.`,
+    upgradeTo,
+  }
+}
+
+/**
+ * The one gate for employer features (notes, alerts, employee invites, the
+ * digest, evidence). Every route that offers one of them asks here, so tiers
+ * can be switched on later in COMPANY_FEATURE_PLANS alone.
+ */
+export async function companyCan(
+  companyId: string,
+  feature: CompanyFeature
+): Promise<AccessDecision> {
+  return decideCompanyFeature(await companyPlan(companyId), feature)
 }
 
 /** The JSON body for a denied request, so every route answers the same way. */

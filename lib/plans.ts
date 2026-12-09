@@ -6,11 +6,20 @@
  * that before it lets anyone buy (lib/billing/catalog.ts), so the pricing page
  * can never show one number while Stripe charges another.
  *
+ * Paid prices can be changed without a code change: set the Vercel Config
+ * value `NEXT_PUBLIC_PLAN_PRICE_<TIER>_CENTS` together with the matching
+ * `STRIPE_<TIER>_PRICE_ID` (a new Stripe Price for the new amount) and
+ * redeploy. Without a valid value the code default below (today's price) is
+ * used, so nothing changes until both values are set.
+ *
  * `features` lists only what the product does and enforces today. Planned
  * work goes in `comingSoon`, and a plan that isn't `available` is never sold.
  */
 
 export type SubscriptionPlan = 'free' | 'pro' | 'career_plus' | 'business'
+
+/** Plans that cost money, each with a Stripe price. */
+export type PaidPlan = Exclude<SubscriptionPlan, 'free'>
 
 /** Individual plans belong to a person; organization plans to a company. */
 export type PlanAudience = 'individual' | 'organization'
@@ -74,6 +83,41 @@ export interface PlanInfo {
   limits: PlanLimits
 }
 
+/** Today's monthly prices in cents: used whenever no valid override is set. */
+export const DEFAULT_PLAN_PRICES: Record<PaidPlan, number> = {
+  pro: 999,
+  career_plus: 1999,
+  business: 4900,
+}
+
+/**
+ * Price overrides from Vercel Config values. Each name is written out in full
+ * so Next.js can inline it into the pricing page's browser code.
+ */
+const PRICE_OVERRIDES: Record<PaidPlan, string | undefined> = {
+  pro: process.env.NEXT_PUBLIC_PLAN_PRICE_PRO_CENTS,
+  career_plus: process.env.NEXT_PUBLIC_PLAN_PRICE_CAREER_PLUS_CENTS,
+  business: process.env.NEXT_PUBLIC_PLAN_PRICE_BUSINESS_CENTS,
+}
+
+/** Stripe's smallest USD charge. */
+const MIN_PRICE_CENTS = 50
+
+/**
+ * A configured price in whole cents, or `fallback` when the value is missing
+ * or not a plain whole number of at least 50 cents (so a typo can't make a
+ * plan free or show a broken price).
+ */
+export function configuredPrice(raw: string | undefined, fallback: number): number {
+  const value = raw?.trim()
+  if (!value || !/^\d{1,9}$/.test(value)) return fallback
+  const cents = Number(value)
+  return cents >= MIN_PRICE_CENTS ? cents : fallback
+}
+
+const priceOf = (plan: PaidPlan) =>
+  configuredPrice(PRICE_OVERRIDES[plan], DEFAULT_PLAN_PRICES[plan])
+
 const PRO_ENTITLEMENTS: Entitlement[] = [
   'advanced_feedback',
   'detailed_reports',
@@ -116,7 +160,7 @@ export const PLAN_INFO: Record<SubscriptionPlan, PlanInfo> = {
   pro: {
     id: 'pro',
     name: 'Pro',
-    price: 999,
+    price: priceOf('pro'),
     audience: 'individual',
     availability: 'available',
     recommended: true,
@@ -147,7 +191,7 @@ export const PLAN_INFO: Record<SubscriptionPlan, PlanInfo> = {
   career_plus: {
     id: 'career_plus',
     name: 'Career+',
-    price: 1999,
+    price: priceOf('career_plus'),
     audience: 'individual',
     availability: 'available',
     recommended: false,
@@ -178,7 +222,7 @@ export const PLAN_INFO: Record<SubscriptionPlan, PlanInfo> = {
   business: {
     id: 'business',
     name: 'Business',
-    price: 4900,
+    price: priceOf('business'),
     audience: 'organization',
     availability: 'available',
     recommended: false,
@@ -252,6 +296,50 @@ export function nextPlanForAssessments(plan: SubscriptionPlan): SubscriptionPlan
         PLAN_INFO[candidate].audience === 'individual' &&
         PLAN_INFO[candidate].limits.formalAssessments > current
     ) ?? null
+  )
+}
+
+/** Employer features a company plan can include, checked by `companyCan`. */
+export type CompanyFeature =
+  | 'talent_notes'
+  | 'candidate_alerts'
+  | 'employee_invites'
+  | 'verified_digest'
+  | 'evidence_view'
+
+export const COMPANY_FEATURE_LABELS: Record<CompanyFeature, string> = {
+  talent_notes: 'Notes on saved candidates',
+  candidate_alerts: 'Alerts when saved candidates verify a skill or become open to work',
+  employee_invites: 'Inviting your employees to verify their skills',
+  verified_digest: 'The monthly digest of newly verified candidates',
+  evidence_view: "Candidates' verification evidence and AI reasoning",
+}
+
+/**
+ * Which company plans include each employer feature. 'all' means every
+ * employer account, whatever its plan. For now every feature is open to all
+ * (the owner's decision of 8 December 2026); to put one behind a tier later,
+ * list the plans that include it here and nothing else needs to change.
+ */
+export const COMPANY_FEATURE_PLANS: Record<CompanyFeature, 'all' | SubscriptionPlan[]> = {
+  talent_notes: 'all',
+  candidate_alerts: 'all',
+  employee_invites: 'all',
+  verified_digest: 'all',
+  evidence_view: 'all',
+}
+
+export function companyPlanHas(plan: SubscriptionPlan, feature: CompanyFeature): boolean {
+  const plans = COMPANY_FEATURE_PLANS[feature]
+  return plans === 'all' || plans.includes(plan)
+}
+
+/** The cheapest organization plan that includes an employer feature. */
+export function cheapestCompanyPlanWith(feature: CompanyFeature): SubscriptionPlan | null {
+  return (
+    PLAN_ORDER.filter((plan) => PLAN_INFO[plan].audience === 'organization')
+      .sort((a, b) => PLAN_INFO[a].price - PLAN_INFO[b].price)
+      .find((plan) => companyPlanHas(plan, feature)) ?? null
   )
 }
 
