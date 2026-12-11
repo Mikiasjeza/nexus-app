@@ -34,8 +34,8 @@ Updated 2026-12-05. ✅ done · 🤖 Claude does it (scheduled or on request) ·
 
 ## Ideas from the competitor report
 
-- 🤖 Post: "A badge says you finished a course. Proof shows you can do the job." (goes in the next weekly kit)
-- 🤖 Post: "Employers now say they ignore AI résumés. So what do they look at?" (next weekly kit)
+- ✅ Post: "A badge says you finished a course. Proof shows you can do the job." (used in `kit/week-2026-12-14`)
+- ✅ Post: "Employers now say they ignore AI résumés. So what do they look at?" (used in `kit/week-2026-12-14`)
 - 🤖 Waitlist offer: "Prove one skill free" for job seekers (site copy change, pull request)
 - 🤖 One page per skill for Google search, e.g. "Prove your SQL skills" (after launch)
 - 🤖 Comparison pages: "Nexus vs. Credly badges", "Nexus vs. TestGorilla" (after launch)
@@ -51,3 +51,4 @@ Updated 2026-12-05. ✅ done · 🤖 Claude does it (scheduled or on request) ·
 - ✅ New logo (pixel N, violet), banner, profile photo files
 - ✅ Week 1 content kit: 3 posts, 7-slide PROOF carousel, captions, video scripts
 - ✅ Site logo updated: pull request #42 (merges automatically when checks pass)
+- ✅ Week of Dec 14 content kit: `docs/marketing/kit/week-2026-12-14` (3 posts, captions, sources, video script), made 2026-12-11
