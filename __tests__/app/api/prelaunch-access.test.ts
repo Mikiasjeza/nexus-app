@@ -10,7 +10,7 @@ import { AssessmentError } from '@/lib/assessments/errors'
 jest.mock('@/lib/db', () => ({
   prisma: {
     user: { findUnique: jest.fn(), create: jest.fn() },
-    subscription: { count: jest.fn() },
+    subscription: { count: jest.fn(), findMany: jest.fn() },
   },
 }))
 jest.mock('@/lib/utils/rateLimit', () => ({ rateLimit: jest.fn(() => ({ allowed: true })) }))
@@ -28,7 +28,7 @@ jest.mock('@/lib/waitlist', () => ({ waitlistStats: jest.fn(async () => ({ confi
 const { prisma } = jest.requireMock('@/lib/db') as {
   prisma: {
     user: { findUnique: jest.Mock; create: jest.Mock }
-    subscription: { count: jest.Mock }
+    subscription: { count: jest.Mock; findMany: jest.Mock }
   }
 }
 const http = jest.requireMock('@/lib/assessments/http') as { requireReviewer: jest.Mock }
@@ -74,45 +74,56 @@ describe('sign-up while pre-launch mode is on', () => {
 })
 
 describe('signed-in access while pre-launch mode is on', () => {
-  const user = (over: Record<string, unknown> = {}) => ({
-    email: 'someone@nexus.test',
-    emailVerified: true,
-    createdAt: new Date('2026-01-01'),
-    subscriptions: [{ plan: 'free', status: 'active' }],
-    companyMembers: [],
-    ...over,
-  })
+  /** The account, and the plans it can see: its own and those of its companies. */
+  const signedIn = (
+    over: Record<string, unknown> = {},
+    plans: Array<{ plan: string; status: string }> = [{ plan: 'free', status: 'active' }]
+  ) => {
+    prisma.user.findUnique.mockResolvedValue({
+      email: 'someone@nexus.test',
+      emailVerified: true,
+      createdAt: new Date('2026-01-01'),
+      ...over,
+    })
+    prisma.subscription.findMany.mockResolvedValue(plans)
+  }
 
   it('lets a confirmed admin in', async () => {
-    prisma.user.findUnique.mockResolvedValue(user({ email: 'owner@nexus.test' }))
+    signedIn({ email: 'owner@nexus.test' })
     expect(await hasPrelaunchAccess('u1')).toBe(true)
   })
 
   it('keeps a paying customer in', async () => {
-    prisma.user.findUnique.mockResolvedValue(
-      user({ subscriptions: [{ plan: 'pro', status: 'active' }] })
-    )
+    signedIn({}, [{ plan: 'pro', status: 'active' }])
     expect(await hasPrelaunchAccess('u1')).toBe(true)
   })
 
   it('keeps members of a paying company in', async () => {
-    prisma.user.findUnique.mockResolvedValue(
-      user({
-        companyMembers: [{ company: { subscriptions: [{ plan: 'team', status: 'past_due' }] } }],
-      })
-    )
+    signedIn({}, [
+      { plan: 'free', status: 'active' },
+      { plan: 'team', status: 'past_due' },
+    ])
     expect(await hasPrelaunchAccess('u1')).toBe(true)
+    // A company's plans are found through the person's memberships.
+    expect(prisma.subscription.findMany).toHaveBeenCalledWith({
+      where: { OR: [{ userId: 'u1' }, { company: { members: { some: { userId: 'u1' } } } }] },
+      select: { plan: true, status: true },
+    })
   })
 
   it('does not count a cancelled paid plan', async () => {
-    prisma.user.findUnique.mockResolvedValue(
-      user({ subscriptions: [{ plan: 'pro', status: 'canceled' }] })
-    )
+    signedIn({}, [{ plan: 'pro', status: 'canceled' }])
     expect(await hasPrelaunchAccess('u1')).toBe(false)
   })
 
   it('keeps free accounts out until launch', async () => {
-    prisma.user.findUnique.mockResolvedValue(user())
+    signedIn()
+    expect(await hasPrelaunchAccess('u1')).toBe(false)
+  })
+
+  it('keeps out an account that no longer exists', async () => {
+    prisma.user.findUnique.mockResolvedValue(null)
+    prisma.subscription.findMany.mockResolvedValue([{ plan: 'pro', status: 'active' }])
     expect(await hasPrelaunchAccess('u1')).toBe(false)
   })
 })

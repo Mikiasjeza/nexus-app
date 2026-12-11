@@ -29,6 +29,11 @@ export async function GET() {
     let personalError: string | null = null
     let allowance: AllowanceSummary | null = null
     if (userId) {
+      // The allowance is read alongside the history; each falls back on its own.
+      const allowanceRead = getAllowanceSummary(userId).catch((error) => {
+        console.error('Assessment allowance unavailable:', error)
+        return null
+      })
       try {
         const { store } = assessmentDeps()
         ;[attempts, credentials] = await Promise.all([
@@ -40,10 +45,7 @@ export async function GET() {
         console.error('Assessment history unavailable:', error)
         personalError = 'Your assessment history is unavailable right now.'
       }
-      allowance = await getAllowanceSummary(userId).catch((error) => {
-        console.error('Assessment allowance unavailable:', error)
-        return null
-      })
+      allowance = await allowanceRead
     }
 
     return NextResponse.json({

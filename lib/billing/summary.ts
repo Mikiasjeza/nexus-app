@@ -28,6 +28,7 @@ import {
 } from './promotions'
 import { getAllowanceSummary, usageHistory, type AllowanceSummary, type UsageMonth } from './usage'
 import { usageWindow } from './period'
+import { startEarly } from '@/lib/utils/start-early'
 
 export interface PlanOffer {
   id: SubscriptionPlan
@@ -127,12 +128,41 @@ async function subscriptionView(userId: string, now: Date): Promise<Subscription
   }
 }
 
+/** Whether this person can take the running Pro offer; null when none runs. Never throws. */
+async function offerFor(userId: string, now: Date): Promise<ViewerBilling['promotion']> {
+  try {
+    const running = await getRunningPromotion('pro', now)
+    if (!running) return null
+    const eligibility = await promotionEligibility(userId, running.promotion, now)
+    return eligibility.eligible
+      ? { eligible: true, reason: null }
+      : { eligible: false, reason: eligibility.reason }
+  } catch (error) {
+    console.error('Promotion eligibility failed:', error)
+    return null
+  }
+}
+
 /** The signed-in visitor's plan, allowance and offer eligibility, for the pricing page. */
 export async function viewerBilling(
   userId: string,
   now: Date = new Date()
 ): Promise<ViewerBilling> {
-  const subscription = await subscriptionView(userId, now)
+  // All four parts are read at the same time. As before, only the subscription
+  // can fail the whole answer; each of the others falls back on its own.
+  const subscriptionRead = startEarly(subscriptionView(userId, now))
+  const allowanceRead = getAllowanceSummary(userId, now).catch((error): null => {
+    // Usage tables not migrated yet: show the plan without the allowance.
+    console.error('Allowance lookup failed:', error)
+    return null
+  })
+  const promotionRead = offerFor(userId, now)
+  const waitlistRead = prisma.waitlistEntry
+    .findMany({ where: { userId }, select: { plan: true } })
+    .then((rows) => rows.map((r) => normalizePlan(r.plan)))
+    .catch(() => [] as SubscriptionPlan[])
+
+  const subscription = await subscriptionRead
   const plan = subscription
     ? effectivePlan(
         {
@@ -146,32 +176,11 @@ export async function viewerBilling(
       )
     : 'free'
 
-  let allowance: AllowanceSummary | null = null
-  try {
-    allowance = await getAllowanceSummary(userId, now)
-  } catch (error) {
-    // Usage tables not migrated yet: show the plan without the allowance.
-    console.error('Allowance lookup failed:', error)
-  }
-
-  let promotion: ViewerBilling['promotion'] = null
-  try {
-    const running = await getRunningPromotion('pro', now)
-    if (running) {
-      const eligibility = await promotionEligibility(userId, running.promotion, now)
-      promotion = eligibility.eligible
-        ? { eligible: true, reason: null }
-        : { eligible: false, reason: eligibility.reason }
-    }
-  } catch (error) {
-    console.error('Promotion eligibility failed:', error)
-  }
-
-  const waitlist = await prisma.waitlistEntry
-    .findMany({ where: { userId }, select: { plan: true } })
-    .then((rows) => rows.map((r) => normalizePlan(r.plan)))
-    .catch(() => [] as SubscriptionPlan[])
-
+  const [allowance, promotion, waitlist] = await Promise.all([
+    allowanceRead,
+    promotionRead,
+    waitlistRead,
+  ])
   return { plan, subscription, allowance, promotion, waitlist }
 }
 
@@ -186,11 +195,13 @@ export async function billingSummary(
   userId: string,
   now: Date = new Date()
 ): Promise<BillingSummary> {
+  // The usage history and this month's AI checks are read alongside the rest.
+  const historyRead = usageHistory(userId, 6, now).catch((): UsageMonth[] => [])
+  const aiUsedRead = startEarly(
+    prisma.aIAnalysis.count({ where: { userId, createdAt: { gte: usageWindow(now).start } } })
+  )
   const viewer = await viewerBilling(userId, now)
-  const [history, aiUsed] = await Promise.all([
-    usageHistory(userId, 6, now).catch(() => []),
-    prisma.aIAnalysis.count({ where: { userId, createdAt: { gte: usageWindow(now).start } } }),
-  ])
+  const [history, aiUsed] = await Promise.all([historyRead, aiUsedRead])
   return {
     ...viewer,
     history,

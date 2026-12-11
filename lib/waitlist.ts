@@ -108,8 +108,14 @@ export async function joinWaitlist(input: z.infer<typeof joinSchema>): Promise<J
       unsubscribedAt: null,
     },
   })
-  if (!existing) await bump('signups').catch(() => {})
-  await sendConfirmation(input.email, confirmToken, unsubToken)
+  // A new signup is counted while the confirmation email goes out. The count
+  // never fails the signup, and it finishes before we answer either way.
+  const counted = existing ? null : bump('signups').catch(() => {})
+  try {
+    await sendConfirmation(input.email, confirmToken, unsubToken)
+  } finally {
+    await counted
+  }
   return 'ok'
 }
 

@@ -13,6 +13,8 @@ import {
   type EmployerEvidence,
   type EmployerEvidenceAccess,
 } from '@/lib/skills/employer-evidence'
+import { perRequest } from '@/lib/request-cache'
+import { startEarly } from '@/lib/utils/start-early'
 
 // Read fresh on every visit, so making a skill or passport private hides the
 // page at once and a re-check shows its new date straight away.
@@ -20,19 +22,23 @@ export const dynamic = 'force-dynamic'
 
 type Props = { params: Promise<{ id: string }> }
 
-async function load(id: string): Promise<PublicSkill | null | 'error'> {
+/** The skill, looked up once per request for both the page and its metadata. */
+const load = perRequest(async (id: string): Promise<PublicSkill | null | 'error'> => {
   try {
     return await loadPublicSkill(decodeURIComponent(id))
   } catch (error) {
     console.error('Skill page lookup failed:', error)
     return 'error'
   }
-}
+})
 
 /** The employer view for this visitor; any failure falls back to the public view. */
-async function loadEvidenceAccess(publicId: string): Promise<EmployerEvidenceAccess> {
+async function loadEvidenceAccess(
+  publicId: string,
+  viewerId: Promise<string | null>
+): Promise<EmployerEvidenceAccess> {
   try {
-    return await loadEmployerEvidence(publicId, await getSessionUserId())
+    return await loadEmployerEvidence(publicId, await viewerId)
   } catch (error) {
     console.error('Employer evidence lookup failed:', error)
     return { status: 'not_employer' }
@@ -56,6 +62,9 @@ const formatDate = (iso: string) =>
 
 export default async function PublicSkillPage({ params }: Props) {
   const { id } = await params
+  // Who is looking is checked while the skill loads. It only decides whether
+  // the evidence is shown, and goes unused when there is no skill to show.
+  const viewerId = startEarly(getSessionUserId())
   const skill = await load(id)
 
   if (!skill || skill === 'error') {
@@ -78,7 +87,7 @@ export default async function PublicSkillPage({ params }: Props) {
     )
   }
 
-  const access = await loadEvidenceAccess(skill.publicId)
+  const access = await loadEvidenceAccess(skill.publicId, viewerId)
   const expired = skill.validUntil !== null && new Date(skill.validUntil).getTime() < Date.now()
   const signUpHref = `/auth/register?type=employer&next=${encodeURIComponent(`/v/${skill.publicId}`)}`
 

@@ -8,6 +8,18 @@ import { prisma } from '@/lib/db'
 
 export * from './roles'
 
+/**
+ * The person's company id and role, or null if they aren't on the employer
+ * side. One query, where membershipFor needs a second for the company's name.
+ */
+export async function membershipRole(userId: string) {
+  return prisma.companyMember.findFirst({
+    where: { userId },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, role: true, companyId: true },
+  })
+}
+
 /** The person's company and role, or null if they aren't on the employer side. */
 export async function membershipFor(userId: string) {
   return prisma.companyMember.findFirst({

@@ -8,6 +8,7 @@ import { guestUser } from '@/lib/mock/guest'
 import { isAdminAccount } from '@/lib/auth/admin'
 import { employerMembership } from '@/lib/employer/company'
 import { emailDeliveryConfigured } from '@/lib/auth/email-verification'
+import { startEarly } from '@/lib/utils/start-early'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +23,9 @@ export async function GET() {
       return NextResponse.json({ user: null })
     }
 
+    // Belonging to a company puts the account on the employer side. Looked up
+    // alongside the account, and only used once the account is found.
+    const employer = startEarly(employerMembership(prisma, userId))
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -44,8 +48,7 @@ export async function GET() {
     if (!user) {
       return NextResponse.json({ user: null })
     }
-    // Belonging to a company puts the account on the employer side.
-    const membership = await employerMembership(prisma, user.id)
+    const membership = await employer
 
     return NextResponse.json({
       user: {

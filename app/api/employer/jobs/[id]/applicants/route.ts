@@ -6,7 +6,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getSessionUserId } from '@/lib/auth/session'
-import { membershipFor } from '@/lib/employer/access'
+import { membershipRole } from '@/lib/employer/access'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,12 +14,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   try {
     const userId = await getSessionUserId()
     if (!userId) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    const membership = await membershipFor(userId)
     const { id } = await params
-    const job = await prisma.jobListing.findUnique({
-      where: { id },
-      select: { id: true, title: true, status: true, skills: true, companyId: true },
-    })
+    // The membership and the job are looked up together; nothing is read about
+    // the applicants until both say this job belongs to the person's company.
+    const [membership, job] = await Promise.all([
+      membershipRole(userId),
+      prisma.jobListing.findUnique({
+        where: { id },
+        select: { id: true, title: true, status: true, skills: true, companyId: true },
+      }),
+    ])
     // Same answer for "no such job" and "not your company's job".
     if (!job || !membership || job.companyId !== membership.companyId) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })

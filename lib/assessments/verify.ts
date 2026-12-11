@@ -7,6 +7,7 @@
 
 import { prisma } from '@/lib/db'
 import { isGuestRequest } from '@/lib/auth/session'
+import { startEarly } from '@/lib/utils/start-early'
 import { MODE_LABELS, getAssessment } from './catalog'
 import { prismaAssessmentStore } from './prisma-store'
 import { effectiveStatus } from './service'
@@ -139,12 +140,15 @@ export async function publicCredential(rawId: string): Promise<PublicCredential 
   if (!CREDENTIAL_ID_PATTERN.test(id)) return null
   const credential = await prismaAssessmentStore.getCredential(id)
   if (!credential) return null
+  // The proctoring level is read alongside the holder, and only used if the
+  // holder is found.
+  const proctoring = startEarly(proctoringFor([credential.attemptId]))
   const user = await prisma.user.findUnique({
     where: { id: credential.userId },
     select: { name: true, publicProfile: true, shareableId: true },
   })
   if (!user) return null
-  const levels = await proctoringFor([credential.attemptId])
+  const levels = await proctoring
   return toPublicCredential(
     credential,
     { name: user.name, profilePath: user.publicProfile ? `/share/${user.shareableId}` : null },

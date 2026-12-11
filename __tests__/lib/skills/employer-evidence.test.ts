@@ -5,7 +5,7 @@
 import { EVIDENCE_LINK_SECONDS, loadEmployerEvidence } from '@/lib/skills/employer-evidence'
 
 jest.mock('@/lib/db', () => ({ prisma: { skill: { findFirst: jest.fn() } } }))
-jest.mock('@/lib/employer/access', () => ({ membershipFor: jest.fn() }))
+jest.mock('@/lib/employer/access', () => ({ membershipRole: jest.fn() }))
 jest.mock('@/lib/billing/entitlements', () => ({ companyCan: jest.fn() }))
 jest.mock('@/lib/storage/upload', () => ({
   storageService: { keyFromUrl: jest.fn(), getPresignedUrl: jest.fn() },
@@ -13,7 +13,9 @@ jest.mock('@/lib/storage/upload', () => ({
 jest.mock('@/lib/skills/verified-at', () => ({ fillMissingVerifiedAt: jest.fn() }))
 
 const { prisma } = jest.requireMock('@/lib/db') as { prisma: { skill: { findFirst: jest.Mock } } }
-const { membershipFor } = jest.requireMock('@/lib/employer/access') as { membershipFor: jest.Mock }
+const { membershipRole } = jest.requireMock('@/lib/employer/access') as {
+  membershipRole: jest.Mock
+}
 const { companyCan } = jest.requireMock('@/lib/billing/entitlements') as { companyCan: jest.Mock }
 const { storageService } = jest.requireMock('@/lib/storage/upload') as {
   storageService: { keyFromUrl: jest.Mock; getPresignedUrl: jest.Mock }
@@ -59,7 +61,7 @@ const skillRow = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   jest.clearAllMocks()
-  membershipFor.mockResolvedValue({ companyId: 'c1', role: 'recruiter' })
+  membershipRole.mockResolvedValue({ companyId: 'c1', role: 'recruiter' })
   companyCan.mockResolvedValue({ allowed: true, plan: 'free' })
   prisma.skill.findFirst.mockResolvedValue(skillRow())
   storageService.keyFromUrl.mockReturnValue('skills/s1/1-design.pdf')
@@ -69,7 +71,7 @@ beforeEach(() => {
 describe('loadEmployerEvidence', () => {
   it('shows nothing to signed-out visitors and people without an employer account', async () => {
     expect(await loadEmployerEvidence(ID, null)).toEqual({ status: 'not_employer' })
-    membershipFor.mockResolvedValueOnce(null)
+    membershipRole.mockResolvedValueOnce(null)
     expect(await loadEmployerEvidence(ID, 'u1')).toEqual({ status: 'not_employer' })
     expect(prisma.skill.findFirst).not.toHaveBeenCalled()
   })

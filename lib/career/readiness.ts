@@ -30,18 +30,21 @@ export function roleFor(target: string): CareerRole | null {
 }
 
 export async function careerReadiness(userId: string) {
-  const [profile, careerProfile, credentials] = await Promise.all([
+  // Everything about the person is read at once. The profile already holds the
+  // target career, titles and interests, and is reused for the job matches.
+  const [profile, credentials, latest] = await Promise.all([
     candidateProfile(userId),
-    prisma.careerProfile.findUnique({
-      where: { userId },
-      select: { targetCareer: true, desiredTitles: true, interests: true },
-    }),
     prisma.credential.findMany({
       where: { userId, status: 'ACTIVE', expiresAt: { gt: new Date() } },
       select: { assessmentSlug: true },
     }),
+    prisma.workExperience.findFirst({
+      where: { userId },
+      orderBy: [{ current: 'desc' }, { startDate: 'desc' }],
+      select: { title: true, employer: true },
+    }),
   ])
-  const target = careerProfile?.targetCareer || careerProfile?.desiredTitles[0] || null
+  const target = profile.targetCareer || profile.desiredTitles[0] || null
   const role = target ? roleFor(target) : null
 
   const required = role ? [...role.core, ...role.plus] : []
@@ -69,15 +72,10 @@ export async function careerReadiness(userId: string) {
   ]
 
   const years = experienceYears(profile)
-  const latest = await prisma.workExperience.findFirst({
-    where: { userId },
-    orderBy: [{ current: 'desc' }, { startDate: 'desc' }],
-    select: { title: true, employer: true },
-  })
 
   const assessments = recommendAssessments(
     profile.skills,
-    careerProfile?.interests ?? [],
+    profile.interests,
     new Set(credentials.map((c) => c.assessmentSlug))
   )
   const nextSteps = [
@@ -89,7 +87,7 @@ export async function careerReadiness(userId: string) {
   ]
   if (!target) nextSteps.unshift('Set a target career in Career settings to see how ready you are.')
 
-  const jobs = target ? (await jobMatches(userId, 'qualified', 1)).matches.slice(0, 3) : []
+  const jobs = target ? (await jobMatches(userId, 'qualified', 1, profile)).matches.slice(0, 3) : []
 
   return {
     target,

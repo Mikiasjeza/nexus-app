@@ -5,19 +5,21 @@ import PageHeader from '@/components/Layout/PageHeader'
 import { publicCredential, type PublicCredential } from '@/lib/assessments/verify'
 import { openBadgesEnabled } from '@/lib/open-badges/keys'
 import OpenBadgeDownload from '@/components/Skills/OpenBadgeDownload'
+import { perRequest } from '@/lib/request-cache'
 
 export const dynamic = 'force-dynamic'
 
 type Props = { params: Promise<{ id: string }> }
 
-async function load(id: string): Promise<PublicCredential | null | 'error'> {
+/** The credential, looked up once per request for both the page and its metadata. */
+const load = perRequest(async (id: string): Promise<PublicCredential | null | 'error'> => {
   try {
     return await publicCredential(decodeURIComponent(id))
   } catch (error) {
     console.error('Credential lookup failed:', error)
     return 'error'
   }
-}
+})
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
