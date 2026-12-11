@@ -26,6 +26,37 @@ class FakeReplay implements ReplayControls {
   getRecordingMode = () => this.mode
 }
 
+/**
+ * Follows Sentry's own ReplayContainer (@sentry/replay 10.78.0) more closely:
+ * stop() turns Replay off at once, or returns straight away if it is already
+ * off. In session mode (after an error) it then uploads the last segment, and
+ * only after that clears the buffer and the session.
+ */
+class SentryLikeReplay implements ReplayControls {
+  enabled = false
+  mode: 'buffer' | 'session' = 'buffer'
+  buffer: object | null = null
+  session: object | null = null
+  upload: Promise<void> = Promise.resolve() // sending the last segment
+  startBuffering = jest.fn(() => {
+    if (this.enabled) return
+    this.session = {}
+    this.buffer = {}
+    this.mode = 'buffer'
+    this.enabled = true
+  })
+  stop = jest.fn(async () => {
+    if (!this.enabled) return
+    const uploadLastSegment = this.mode === 'session'
+    this.enabled = false
+    this.mode = 'buffer'
+    if (uploadLastSegment) await this.upload
+    this.buffer = null
+    this.session = null
+  })
+  getRecordingMode = () => (this.enabled ? this.mode : undefined)
+}
+
 type Build = () => FakeReplay
 
 type Deferred<T> = {
@@ -189,6 +220,74 @@ describe('Sentry Replay loader', () => {
     expect(replay.getRecordingMode()).toBe('buffer')
   })
 
+  it('stays off if the visitor says no again while an earlier stop is still running', async () => {
+    const { registered, finishDownload } = setup()
+    allow()
+    await finishDownload()
+    const [replay] = registered
+    const stopped = deferred<void>()
+    replay.stop.mockImplementationOnce(async () => {
+      await stopped.promise // e.g. sending the last segment
+      replay.mode = undefined
+    })
+
+    refuse()
+    allow() // waits for that stop to finish
+    refuse() // and the visitor says no again before it does
+    stopped.resolve()
+    await settle()
+    expect(replay.startBuffering).not.toHaveBeenCalled()
+    expect(replay.getRecordingMode()).toBeUndefined()
+  })
+
+  it('waits for every stop still running: no, yes, no, yes during an upload keeps recording', async () => {
+    const registered: SentryLikeReplay[] = []
+    const loader = createReplayLoader<SentryLikeReplay>({
+      load: async () => () => new SentryLikeReplay(),
+      register: (replay) => {
+        replay.startBuffering() // Sentry starts buffering as soon as it is added
+        registered.push(replay)
+      },
+    })
+    cleanups.push(followAnalyticsConsent(loader))
+    allow()
+    await settle()
+    const [replay] = registered
+    replay.mode = 'session' // an error happened, so Replay now records the session
+    const upload = deferred<void>()
+    replay.upload = upload.promise
+
+    refuse() // this stop uploads the last segment, then clears the buffer
+    allow()
+    refuse() // this stop returns at once: Replay is already off
+    allow()
+    await settle()
+    expect(replay.startBuffering).toHaveBeenCalledTimes(1) // not restarted mid-upload
+
+    upload.resolve()
+    await settle()
+    expect(replay.getRecordingMode()).toBe('buffer')
+    expect(replay.buffer).not.toBeNull() // recording into a live buffer
+    expect(replay.session).not.toBeNull()
+  })
+
+  it('records again on the next yes, even if stopping failed', async () => {
+    const { loader, registered, finishDownload } = setup()
+    allow()
+    await finishDownload()
+    const [replay] = registered
+    replay.stop.mockImplementationOnce(async () => {
+      replay.mode = undefined
+      throw new Error('Could not upload the last segment')
+    })
+
+    refuse()
+    await settle()
+    await expect(loader.enable()).resolves.toBeUndefined() // the next yes
+    expect(replay.startBuffering).toHaveBeenCalledTimes(1)
+    expect(replay.getRecordingMode()).toBe('buffer')
+  })
+
   it('survives a failed download (offline) and retries on the next yes', async () => {
     const { load, loader, registered, finishDownload, failDownload } = setup()
     allow()
@@ -213,6 +312,24 @@ describe('Sentry Replay loader', () => {
     await expect(loader.enable()).resolves.toBeUndefined()
   })
 
+  it('never rejects, even if Replay throws while restarting', async () => {
+    const { loader, registered, finishDownload } = setup()
+    allow()
+    await finishDownload()
+    const [replay] = registered
+    refuse()
+    await settle()
+    replay.startBuffering.mockImplementationOnce(() => {
+      throw new Error('Replay could not restart')
+    })
+
+    await expect(loader.enable()).resolves.toBeUndefined()
+    expect(replay.getRecordingMode()).toBeUndefined() // left off; the page carries on
+
+    await expect(loader.enable()).resolves.toBeUndefined() // the next yes tries again
+    expect(replay.getRecordingMode()).toBe('buffer')
+  })
+
   it('reuses a Replay integration the Sentry client already has', async () => {
     const existing = new FakeReplay()
     existing.mode = 'buffer'
@@ -226,6 +343,17 @@ describe('Sentry Replay loader', () => {
     await settle()
     expect(existing.stop).toHaveBeenCalledTimes(1)
     expect(existing.getRecordingMode()).toBeUndefined()
+  })
+
+  it('stops a Replay integration the Sentry client already has, even before any yes', async () => {
+    const existing = new FakeReplay()
+    existing.mode = 'buffer'
+    const { load } = setup({ getRegistered: () => existing })
+    refuse()
+    await settle()
+    expect(existing.stop).toHaveBeenCalledTimes(1)
+    expect(existing.getRecordingMode()).toBeUndefined()
+    expect(load).not.toHaveBeenCalled()
   })
 
   it('stops following consent once unsubscribed', () => {

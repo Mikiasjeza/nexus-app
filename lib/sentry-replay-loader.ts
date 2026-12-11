@@ -13,8 +13,9 @@
  * - one integration at most, however many consent events arrive while the
  *   chunk is still downloading;
  * - consent withdrawn mid-download: the integration is never registered;
- * - withdrawing stops recording; saying yes again starts it again (buffer
- *   mode, as on page load, never whole-session recording);
+ * - withdrawing stops recording; saying yes again starts it again once every
+ *   stop still running has finished (buffer mode, as on page load, never
+ *   whole-session recording);
  * - a failed download (offline) is swallowed, and the next yes tries again.
  */
 
@@ -71,7 +72,7 @@ export function createReplayLoader<R extends ReplayControls>({
   }
 
   async function restart(current: R): Promise<void> {
-    await stopping // let an earlier withdrawal finish its clean-up first
+    await stopping // let every earlier withdrawal finish its clean-up first
     try {
       if (wanted && !current.getRecordingMode()) current.startBuffering()
     } catch {
@@ -90,7 +91,11 @@ export function createReplayLoader<R extends ReplayControls>({
     disable() {
       wanted = false
       replay ??= getRegistered()
-      if (replay) stopping = replay.stop().catch(() => {})
+      if (!replay) return
+      // In session mode (after an error) stop() first uploads the last segment,
+      // then clears the buffer and session; a second stop() during that upload
+      // returns at once. So chain the stops: a later yes waits for all of them.
+      stopping = Promise.all([stopping, replay.stop().catch(() => {})]).then(() => {})
     },
   }
 }
