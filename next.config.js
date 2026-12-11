@@ -155,6 +155,26 @@ const nextConfig = {
     ]
   },
 
+  // The old Vercel address still served the whole site. Send its visitors to
+  // nexusverified.com with a permanent (308) redirect that keeps the path and
+  // query string. Only that exact host matches: nexusverified.com, www (Vercel
+  // already redirects it), preview and deployment URLs and localhost are
+  // untouched.
+  // /api/cron and everything under it is never redirected, on any host: Vercel
+  // Cron can call the production deployment on a *.vercel.app address and does
+  // not follow redirects (a 3xx ends the job), so a redirect would quietly stop
+  // the daily jobs. __tests__/next-config-redirects.test.ts checks this rule.
+  async redirects() {
+    return [
+      {
+        source: '/:path((?!api/cron(?:/|$)).*)',
+        has: [{ type: 'host', value: 'nexus-app-smoky\\.vercel\\.app' }],
+        destination: 'https://nexusverified.com/:path',
+        permanent: true,
+      },
+    ]
+  },
+
   // Webpack configuration for optimization
   webpack: (config, { isServer, dev }) => {
     // Optimize bundle size
