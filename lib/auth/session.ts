@@ -8,6 +8,7 @@ import { prisma } from '@/lib/db'
 import { env } from '@/lib/config/env'
 import { decidePrelaunchAccess, prelaunchEnabled } from '@/lib/prelaunch'
 import { isLiveStatus } from '@/lib/billing/status'
+import { startEarly } from '@/lib/utils/start-early'
 
 const COOKIE_NAME = 'nexus_session'
 const GUEST_PREVIEW_COOKIE_NAME = 'nexus_guest_preview'
@@ -51,8 +52,8 @@ export async function getSessionUserId(): Promise<string | null> {
 }
 
 /**
- * hasPrelaunchAccess takes several database trips and every signed-in request
- * asks it, so each server instance remembers the answer for a minute. A change
+ * hasPrelaunchAccess reads the database and every signed-in request asks it,
+ * so each server instance remembers the answer for a minute. A change
  * (a new payment, an allowlist edit) shows within that minute.
  */
 const ACCESS_TTL_MS = 60_000
@@ -74,25 +75,20 @@ export function clearPrelaunchAccessCache() {
 
 /** Admin, allowlisted, or a live paid subscription (personal or through their company). */
 export async function hasPrelaunchAccess(userId: string): Promise<boolean> {
+  // One query for the person's own plans and those of every company they
+  // belong to, sent alongside the account lookup: one round trip in all.
+  const subscriptions = startEarly(
+    prisma.subscription.findMany({
+      where: { OR: [{ userId }, { company: { members: { some: { userId } } } }] },
+      select: { plan: true, status: true },
+    })
+  )
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: {
-      email: true,
-      emailVerified: true,
-      createdAt: true,
-      subscriptions: { select: { plan: true, status: true } },
-      companyMembers: {
-        select: {
-          company: { select: { subscriptions: { select: { plan: true, status: true } } } },
-        },
-      },
-    },
+    select: { email: true, emailVerified: true, createdAt: true },
   })
   if (!user) return false
-  const subs = [
-    ...user.subscriptions,
-    ...user.companyMembers.flatMap((m) => m.company.subscriptions),
-  ]
+  const subs = await subscriptions
   return decidePrelaunchAccess({
     email: user.email,
     emailVerified: user.emailVerified,

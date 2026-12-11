@@ -11,6 +11,7 @@ import {
   joinWaitlist,
   unsubscribeSignup,
 } from '@/lib/waitlist'
+import { roundTrips } from '@/test-utils/db-round-trips'
 
 jest.mock('@/lib/db', () => ({
   prisma: {
@@ -160,5 +161,47 @@ describe('exportConfirmedCsv', () => {
     expect(row).toContain('a@example.com,2026-12-01T00:00:00.000Z')
     expect(row).toContain(`"'=HYPERLINK(""x"")"`)
     expect(prisma.launchWaitlist.findMany.mock.calls[0][0].where).toEqual({ status: 'confirmed' })
+  })
+})
+
+describe('joinWaitlist round trips', () => {
+  let db: ReturnType<typeof roundTrips>
+  beforeEach(() => {
+    db = roundTrips()
+    prisma.launchWaitlist.findUnique.mockImplementation(
+      db.answers('launchWaitlist.findUnique', null)
+    )
+    prisma.launchWaitlist.upsert.mockImplementation(
+      db.answers('launchWaitlist.upsert', { id: 'w1' })
+    )
+    prisma.launchStat.upsert.mockImplementation(db.answers('launchStat.upsert', {}))
+    emailService.sendEmail.mockImplementation(db.answers('email.send', { id: 'mail-1' }))
+  })
+  afterEach(() => {
+    prisma.launchStat.upsert.mockImplementation(async () => ({}))
+    emailService.sendEmail.mockReset()
+  })
+
+  it('counts a new signup while the confirmation email goes out', async () => {
+    expect(await joinWaitlist(input())).toBe('ok')
+    // Look up (1), save (1), then the count and the email together (1).
+    expect(db.elapsed()).toBe(3)
+    expect(prisma.launchStat.upsert).toHaveBeenCalledTimes(1)
+    expect(emailService.sendEmail).toHaveBeenCalledTimes(1)
+  })
+
+  it('finishes the count before reporting a failed email, as before', async () => {
+    // The email fails at once, while the count still takes its round trip.
+    emailService.sendEmail.mockRejectedValue(new Error('mail down'))
+    await expect(joinWaitlist(input())).rejects.toThrow('mail down')
+    expect(prisma.launchStat.upsert).toHaveBeenCalledTimes(1)
+    const count = db.log.find((q) => q.query === 'launchStat.upsert')!
+    expect(db.elapsed()).toBeGreaterThanOrEqual(count.end)
+  })
+
+  it('still sends the email when the count fails', async () => {
+    prisma.launchStat.upsert.mockImplementation(db.fails('launchStat.upsert', new Error('db')))
+    expect(await joinWaitlist(input())).toBe('ok')
+    expect(emailService.sendEmail).toHaveBeenCalledTimes(1)
   })
 })

@@ -169,9 +169,15 @@ async function loadOpenJobs(): Promise<JobCard[]> {
   ]
 }
 
-export async function jobMatches(userId: string, section: Section, page: number) {
+export async function jobMatches(
+  userId: string,
+  section: Section,
+  page: number,
+  /** The person's profile, when the caller has just read it. */
+  known?: CandidateProfile
+) {
   const [profile, jobs, hidden] = await Promise.all([
-    candidateProfile(userId),
+    known ?? candidateProfile(userId),
     openJobs(),
     prisma.jobFeedback.findMany({ where: { userId, helpful: false }, select: { jobRef: true } }),
   ])

@@ -15,7 +15,7 @@
  */
 
 import { prisma } from '@/lib/db'
-import { membershipFor } from '@/lib/employer/access'
+import { membershipRole } from '@/lib/employer/access'
 import { companyCan } from '@/lib/billing/entitlements'
 import { storageService } from '@/lib/storage/upload'
 import { isPublicSkillId } from './public-links'
@@ -83,7 +83,7 @@ export async function loadEmployerEvidence(
   viewerUserId: string | null
 ): Promise<EmployerEvidenceAccess> {
   if (!viewerUserId) return { status: 'not_employer' }
-  const membership = await membershipFor(viewerUserId)
+  const membership = await membershipRole(viewerUserId)
   if (!membership) return { status: 'not_employer' }
   const access = await companyCan(membership.companyId, 'evidence_view')
   if (!access.allowed) return { status: 'not_allowed', reason: access.reason }

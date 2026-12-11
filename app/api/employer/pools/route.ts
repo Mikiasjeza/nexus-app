@@ -21,9 +21,10 @@ export async function GET() {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
 
+    // Only the company id is needed: reading the company too costs a round trip.
     const membership = await prisma.companyMember.findFirst({
       where: { userId },
-      include: { company: true },
+      select: { companyId: true },
     })
     if (!membership) {
       return NextResponse.json({ error: 'Employer access required' }, { status: 403 })
