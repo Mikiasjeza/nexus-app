@@ -2,18 +2,28 @@
 
 Bar: 5x the account's median views, 25,000+ views, posted in the last 30 days. Source: public view counts (yt-dlp, no login).
 
-## YouTube Shorts (33 channels)
+## YouTube Shorts
 
-| #   | Multiple | Views     | Channel (median)                                       | Title / hook                                     | Posted     | Link                                                |
-| --- | -------- | --------- | ------------------------------------------------------ | ------------------------------------------------ | ---------- | --------------------------------------------------- |
-| 1   | 80.7x    | 43,000    | Coding Ninjas by Sunrise Mentors Private Limited (533) | Coding Ninjas 6 Month Job Bootcamp               | 2026-11-26 | [watch](https://www.youtube.com/shorts/ZsafPHDNY0A) |
-| 2   | 27.0x    | 81,000    | Resume Genius (3,000)                                  | When Gen Zs ask Millennial managers for a raise: | 2026-11-18 | [watch](https://www.youtube.com/shorts/PNRKc8pz3_I) |
-| 3   | 25.6x    | 1,000,000 | Vinh Giang (39,000)                                    | Communication saved my family 🥹                 | 2026-11-25 | [watch](https://www.youtube.com/shorts/5FCioqwHns4) |
-| 4   | 14.7x    | 44,000    | Resume Genius (3,000)                                  | POV: you work with a corporate pick-me           | 2026-11-16 | [watch](https://www.youtube.com/shorts/tJSnDVlWbjU) |
-| 5   | 13.7x    | 41,000    | Resume Genius (3,000)                                  | LinkedIn influencers be like:                    | 2026-11-13 | [watch](https://www.youtube.com/shorts/HZycITuo4OE) |
-| 6   | 12.9x    | 505,000   | Vinh Giang (39,000)                                    | Red vs Green Flags @markmanson                   | 2026-12-07 | [watch](https://www.youtube.com/shorts/UWZVpFuyYo8) |
-| 7   | 7.1x     | 635,000   | AdviceWithErin (89,000)                                | Stop Setting “Boundaries” Wrong 😭❌             | 2026-11-18 | [watch](https://www.youtube.com/shorts/VD9kGNlZ_4I) |
-| 8   | 6.2x     | 241,000   | Vinh Giang (39,000)                                    | Put on the spot? Use this framework!             | 2026-12-05 | [watch](https://www.youtube.com/shorts/CA1Y1z2BIiY) |
+33 of 33 channels returned view counts.
+
+| #   | Multiple | Views     | Channel (median)                                       | Title / hook                                         | Posted     | Link                                                |
+| --- | -------- | --------- | ------------------------------------------------------ | ---------------------------------------------------- | ---------- | --------------------------------------------------- |
+| 1   | 109.6x   | 58,394    | Coding Ninjas by Sunrise Mentors Private Limited (533) | Coding Ninjas 6 Month Job Bootcamp                   | 2026-11-25 | [watch](https://www.youtube.com/shorts/2KJjj_xMmwQ) |
+| 2   | 82.1x    | 43,736    | Coding Ninjas by Sunrise Mentors Private Limited (533) | Coding Ninjas 6 Month Job Bootcamp                   | 2026-11-20 | [watch](https://www.youtube.com/shorts/iM6GrrvOy3s) |
+| 3   | 81.7x    | 43,559    | Coding Ninjas by Sunrise Mentors Private Limited (533) | Coding Ninjas 6 Month Job Bootcamp                   | 2026-11-26 | [watch](https://www.youtube.com/shorts/ZsafPHDNY0A) |
+| 4   | 60.1x    | 32,025    | Coding Ninjas by Sunrise Mentors Private Limited (533) | Coding Ninjas 6 Month Job Bootcamp                   | 2026-11-25 | [watch](https://www.youtube.com/shorts/gLxtvTgCba0) |
+| 5   | 27.6x    | 1,077,008 | Vinh Giang (39,000)                                    | Communication saved my family 🥹                     | 2026-11-25 | [watch](https://www.youtube.com/shorts/5FCioqwHns4) |
+| 6   | 26.7x    | 81,521    | Resume Genius (3,050)                                  | When Gen Zs ask Millennial managers for a raise:     | 2026-11-18 | [watch](https://www.youtube.com/shorts/PNRKc8pz3_I) |
+| 7   | 17.9x    | 34,037    | Aishwarya Srinivasan (1,900)                           | Watch these 6 videos instead of Netflix this weekend | 2026-11-15 | [watch](https://www.youtube.com/shorts/LoeLZwwmsiQ) |
+| 8   | 14.6x    | 44,549    | Resume Genius (3,050)                                  | POV: you work with a corporate pick-me               | 2026-11-16 | [watch](https://www.youtube.com/shorts/tJSnDVlWbjU) |
+| 9   | 13.6x    | 41,350    | Resume Genius (3,050)                                  | LinkedIn influencers be like:                        | 2026-11-13 | [watch](https://www.youtube.com/shorts/HZycITuo4OE) |
+| 10  | 13.0x    | 506,641   | Vinh Giang (39,000)                                    | Red vs Green Flags @markmanson                       | 2026-12-07 | [watch](https://www.youtube.com/shorts/UWZVpFuyYo8) |
+| 11  | 7.1x     | 635,683   | AdviceWithErin (89,000)                                | Stop Setting “Boundaries” Wrong 😭❌                 | 2026-11-18 | [watch](https://www.youtube.com/shorts/VD9kGNlZ_4I) |
+| 12  | 6.2x     | 241,701   | Vinh Giang (39,000)                                    | Put on the spot? Use this framework!                 | 2026-12-05 | [watch](https://www.youtube.com/shorts/CA1Y1z2BIiY) |
+
+Not fully covered: CynoHub posted more than 48 Shorts since 2026-11-11; only the newest 48 were checked.
+
+Not fully covered: Coding Ninjas by Sunrise Mentors Private Limited posted more than 48 Shorts since 2026-11-11; only the newest 48 were checked.
 
 ## TikTok (24 accounts checked)
 
@@ -42,9 +52,14 @@ Data notes:
 - New this week: TikTok. 24 career accounts were checked (picked from published "CareerTok" creator lists and
   checked by hand). @katieyowyow was removed from the TikTok watchlist because she now posts mostly lifestyle
   content, and one off-topic post from @jerryjhlee was left out.
-- YouTube stopped showing view counts to the script on the Shorts tab this week, so it now reads the rounded
-  numbers shown on the public page ("57 thousand views"). YouTube numbers are rounded, so small changes from
-  earlier reports may be rounding, not growth.
+- On YouTube's Shorts tab, view counts are rounded, like "58 thousand views" for YouTube row 1. The script
+  works out each channel's median from those rounded numbers. Every Short in the YouTube table then got a full
+  lookup, so its views are exact at the time of the run (row 1: 58,394) and its multiple uses that exact count.
+  The earlier reports' YouTube counts were rounded (they all end in 000), so compare with them loosely.
+- The script now checks each channel's newest 48 Shorts (it used to check 30) and still works out the median
+  from the newest 30. That is how YouTube rows 1, 2, 4 and 7 were found. CynoHub and Coding Ninjas posted more
+  than 48 Shorts in the last 30 days, so their older Shorts from that period were not checked (see the lines
+  under the YouTube table).
 - Big brand accounts (Indeed, LinkedIn) often run ads, which can pull their usual numbers down and make
   multiples look bigger. Treat their huge multiples as "clearly worked", not as an exact size.
 
@@ -56,43 +71,63 @@ Data notes:
 
 ## What this tells us
 
-1. **The same format wins on both platforms: workplace comedy from company accounts.** On TikTok, Indeed
-   (4 rows, up to 639x its usual views) and LinkedIn (3 rows) won with short reaction skits: "I'd head straight
-   back to the job market after seeing this email…", "When your mutual says 'you two should meet'…", "POV:…".
-   On YouTube it's still Resume Genius with the same kind of skit. A company account like Nexus does best when
-   it's funny about work, not when it sells.
-2. **Taking the worker's side works.** @theintrovertedrecruiter has 5 rows (40x to 145x), and almost all of
-   them are a recruiter saying what workers feel: "Dear micro managers…", the made-up language of corporate
-   life, how odd work friendships are. Someone from the "other side" of hiring backing up job seekers gets shared.
-3. **On TikTok, résumé roasts are the tip format that breaks out.** Greg Langstaff has 4 rows (6x to 17x),
-   reacting on a green screen to bad résumés, including people turning in the same generic AI-written résumé.
-   On YouTube, plain tip lists still don't make the list. The difference is that his tips show a real example
-   on screen and react to it.
-4. **"Everyone's résumé looks the same now" is a live topic.** Greg Langstaff's video on identical AI-written
-   résumés (15x) fits Nexus's main point: a résumé claims a skill, and Nexus shows proof of it.
-5. **Timely hooks help.** "If you're planning on changing jobs in January, don't wait until January" (63x) ties
-   advice to the time of year. January job hunting is a natural theme for the next few weeks.
+1. **Coding Ninjas' four rows don't show a format worth copying.** YouTube rows 1 to 4 are all Coding Ninjas
+   Shorts with the same "Job Bootcamp" title, at 60.1x to 109.6x. The top one is the same Short that was row 4
+   on Dec 5 (26,000 views) and Dec 6 (32,000 views); it now has 58,394. The multiples look huge partly because
+   the channel's usual views fell (median 533, down from 1,350 on Dec 5 and 1,450 on Dec 6). And most of its
+   newest Shorts carry that exact title, yet only these four passed 25,000 views. So the title isn't what made
+   them work, and public numbers can't tell us what did. The Dec 6 lesson that a plain job promise gets
+   attention doesn't hold up.
+2. **Workplace comedy is still the best bet for a company account, but the YouTube winners are getting old.**
+   Resume Genius' three skits (rows 6, 8 and 9, at 13.6x to 26.7x) are the same videos as on Dec 5 and Dec 6,
+   all posted in mid-November. Their sick-leave skit dropped off because it's now older than 30 days, and no
+   newer skit of theirs made the list. On TikTok, brand accounts made the list with posts about everyday work
+   and job-search moments: Indeed has 4 rows and LinkedIn 3, and two of LinkedIn's open with "When…" or "POV:",
+   just like Resume Genius' skits.
+3. **Communication coaching keeps winning.** Vinh Giang has three rows. His family story (row 5) is on the list
+   for the third report in a row and still growing: 950,000 views on Dec 5, 981,000 on Dec 6 and 1,077,008 now.
+   Two are new: a named framework for answering when you're put on the spot (row 12, 6.2x), and a red-flag or
+   green-flag game with author Mark Manson (row 10, 13.0x). Judging by its comments, that game is about everyday
+   communication habits, like jumping in with advice when someone just wants to be heard. It's more about
+   personal life than work, but the same game could be played with job-search habits. AdviceWithErin's
+   call-out (row 11, 7.1x) is on the list for the third time too. For the third report running, no plain list
+   of résumé tips made the YouTube table.
+4. **New: a learning path pitched as a swap for TV.** Aishwarya Srinivasan's weekend list (row 7, 17.9x her
+   usual views) points to her own videos on AI agents, sorted from beginner to advanced, and its description
+   tells viewers to build something alongside them. Most of its top comments are people typing "AI" or asking
+   for the links. People learning a skill in their spare time are Nexus's audience, and learning by building is
+   close to Nexus's own message.
+5. **TikTok rewards two formats that had no YouTube match this week.** @theintrovertedrecruiter (5 rows, 40.4x
+   to 144.6x) is a recruiter taking the worker's side ("Dear micro managers…"). Greg Langstaff (4 rows, 6.3x to
+   16.9x) reacts on screen to résumé examples, and one of his posts (TikTok row 13) is about people turning in
+   identical, generic AI work. Both fit Nexus: someone from the hiring side backing job seekers, and the worry
+   that every application now looks the same.
 
 ## Ideas for Nexus in the same formats (copy the format, never the content)
 
-1. **Reaction skit to a message (Indeed format):** read a made-up rejection email on screen ("We loved your
-   résumé, but we went with someone whose résumé said the same thing") and react. _Non-video:_ a screenshot-
-   style image of the fake email with one line of reaction on top.
-2. **Recruiter on your side (Introverted Recruiter format):** "Dear hiring managers: 'must have 5 years of
-   experience' doesn't tell you if someone can do the job." Plain talking to camera. _Non-video:_ the same
-   open letter as a text-on-image post.
-3. **Résumé roast with a green screen (Greg Langstaff format):** show 3 made-up résumé lines ("results-driven
-   team player…") and react, then show what proof looks like instead. _Non-video:_ a 4-slide carousel: bad
-   line, why recruiters skip it, a proof-based version, the waitlist link.
-4. **"Everyone's résumé is AI now":** "If 200 people send the same AI résumé, how does a recruiter choose?
-   Proof." _Non-video:_ a meme of 6 identical résumés and one Skill Passport card standing out.
-5. **January hook:** "Changing jobs in January? Prove one skill this month so you have something to show."
-   _Non-video:_ a single image with a short checklist.
-6. **Workplace POV (LinkedIn format):** "POV: the interviewer asks you to 'walk me through this project' and you
-   actually did it yourself." _Non-video:_ a 2-panel meme of a calm face and an open Skill Passport.
+1. **"POV:" work skit (Resume Genius, rows 6, 8 and 9; LinkedIn on TikTok):** "POV: your résumé says 'advanced
+   Excel' and the interviewer turns the laptop around." _Non-video:_ a 2-panel meme: the résumé line on top, a
+   nervous face in front of an empty spreadsheet below.
+2. **One named method (Vinh Giang, row 12):** "Asked 'can you actually do this?' Use Claim, Proof, Link: say
+   what you can do, show where you did it, send the link." One problem, one named fix. _Non-video:_ a carousel:
+   the question, the steps, a filled-in example.
+3. **Weekend learning path (Aishwarya Srinivasan, row 7):** "Skip one episode this weekend": a short list of
+   practice tasks for one skill, from beginner to advanced, each ending in something you can show. _Non-video:_
+   a carousel with one level per slide and the waitlist link on the last one.
+4. **Red flag or green flag, job-search edition (Vinh Giang, row 10):** the founder and a friend rate habits
+   out loud: "sends the same résumé to every job", "has a link that shows their work", "calls themselves an
+   expert in every tool". _Non-video:_ a meme grid with each habit marked red or green.
+5. **Résumé reaction (Greg Langstaff on TikTok):** put made-up résumé lines on screen ("results-driven", "fast
+   learner"), react to each, then show what proof of that skill would look like. _Non-video:_ a carousel: one
+   weak line per slide, with a proof-based version under it.
+6. **Open letter from the hiring side (@theintrovertedrecruiter on TikTok):** "Dear hiring managers: a list of
+   tools on a résumé doesn't tell you who can do the job. Ask to see the work." Plain talking to camera.
+   _Non-video:_ the same letter as a text-on-image post.
 
 ## How it works
 
-Script: `C:\Users\mikia\tools\outliers\outliers.py` (free, no login, reads public view counts with yt-dlp;
-YouTube counts come from the public Shorts page since 2026-12-11). Watchlists in this folder: `watchlist.json`
-(33 YouTube channels) and `watchlist_tiktok.json` (23 TikTok accounts). Runs weekly.
+Script: `C:\Users\mikia\tools\outliers\outliers.py` (free, no login, reads public view counts with yt-dlp). For
+YouTube it compares each channel's newest 48 Shorts with the median of its newest 30, using the rounded counts
+on the public Shorts page, then looks up every Short over the bar for its exact views and upload date. If fewer
+than half the channels return view counts, it stops instead of writing an empty report. Watchlists in this
+folder: `watchlist.json` (33 YouTube channels) and `watchlist_tiktok.json` (23 TikTok accounts). Runs weekly.
