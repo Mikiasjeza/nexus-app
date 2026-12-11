@@ -2,12 +2,14 @@
  * @jest-environment node
  *
  * Database round trips on the employer pages: a job's applicants and the
- * talent pool list.
+ * talent pool list. Also which membership membershipRole picks, which the
+ * applicants route and the employer evidence view on /v/{id} both rely on.
  */
 
 import { GET as applicantsGet } from '@/app/api/employer/jobs/[id]/applicants/route'
 import { GET as poolsGet } from '@/app/api/employer/pools/route'
-import { roundTrips } from '@/test-utils/db-round-trips'
+import { membershipRole } from '@/lib/employer/access'
+import { roundTrips, type QueryArgs } from '@/test-utils/db-round-trips'
 
 jest.mock('@/lib/auth/session', () => ({
   getSessionUserId: jest.fn(),
@@ -39,6 +41,28 @@ const membership = {
   companyId: 'c1',
   createdAt: new Date('2026-01-01'),
   company: { id: 'c1', name: 'Acme', slug: 'acme' },
+}
+type Membership = typeof membership
+
+/**
+ * companyMember.findFirst over a small table, the way Postgres answers it: the
+ * rows whose fields equal the where, sorted by createdAt when asked, and in
+ * table order otherwise (with no ORDER BY, Postgres promises no order).
+ */
+const findFirstIn = (table: Membership[]) => (args: QueryArgs) => {
+  const { where = {}, orderBy = {} } = args as {
+    where?: Record<string, unknown>
+    orderBy?: Record<string, 'asc' | 'desc'>
+  }
+  const rows = table.filter((row) =>
+    Object.entries(where).every(([field, value]) => row[field as keyof Membership] === value)
+  )
+  for (const [field, direction] of Object.entries(orderBy)) {
+    if (field !== 'createdAt') throw new Error(`This table sorts only by createdAt, not ${field}`)
+    const sign = direction === 'desc' ? -1 : 1
+    rows.sort((a, b) => sign * (a.createdAt.getTime() - b.createdAt.getTime()))
+  }
+  return rows[0] ?? null
 }
 
 let db: ReturnType<typeof roundTrips>
@@ -110,6 +134,34 @@ describe('GET /api/employer/jobs/{id}/applicants', () => {
     expect((await applicantsGet(request, params('j1'))).status).toBe(404)
     expect(prisma.jobApplication.findMany).not.toHaveBeenCalled()
   })
+
+  it('checks someone in two companies against the one they joined first', async () => {
+    // Newest first, with someone else's older membership in between.
+    answer(
+      'companyMember.findFirst',
+      findFirstIn([
+        {
+          ...membership,
+          id: 'm2',
+          role: 'viewer',
+          companyId: 'c2',
+          createdAt: new Date('2026-06-01'),
+        },
+        {
+          ...membership,
+          id: 'm0',
+          userId: 'someone-else',
+          role: 'owner',
+          companyId: 'c3',
+          createdAt: new Date('2025-01-01'),
+        },
+        membership, // joined c1 on 2026-01-01; job j1 is c1's
+      ])
+    )
+    const res = await applicantsGet(request, params('j1'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ job: { id: 'j1' }, role: 'recruiter' })
+  })
 })
 
 describe('GET /api/employer/pools', () => {
@@ -140,5 +192,17 @@ describe('GET /api/employer/pools', () => {
     answer('companyMember.findFirst', null)
     expect((await poolsGet()).status).toBe(403)
     expect(prisma.talentPool.findMany).not.toHaveBeenCalled()
+  })
+})
+
+describe('membershipRole', () => {
+  it("asks for the person's own memberships, oldest first, without the company", async () => {
+    expect(await membershipRole('me')).toMatchObject({ role: 'recruiter', companyId: 'c1' })
+    expect(prisma.companyMember.findFirst).toHaveBeenCalledTimes(1)
+    expect(prisma.companyMember.findFirst).toHaveBeenCalledWith({
+      where: { userId: 'me' },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, role: true, companyId: true },
+    })
   })
 })

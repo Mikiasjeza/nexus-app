@@ -2,9 +2,10 @@
  * @jest-environment node
  *
  * Database round trips on the public pages: /v/{id} (verified skills) and
- * /verify/{id} (assessment credentials). Next.js renders a page and its
- * generateMetadata in one request; React's cache() is simulated here as one
- * memo per test, which is what each request gets.
+ * /verify/{id} (assessment credentials), whose lookup the credential download
+ * (/v/{id}/credential.json and .jwt for an NX- id) shares. Next.js renders a
+ * page and its generateMetadata in one request; React's cache() is simulated
+ * here as one memo per test, which is what each request gets.
  */
 
 import type { ReactNode } from 'react'
@@ -14,6 +15,7 @@ import VerifyCredentialPage, {
   generateMetadata as credentialMetadata,
 } from '@/app/verify/[id]/page'
 import { publicCredential } from '@/lib/assessments/verify'
+import { buildCredential } from '@/lib/open-badges/issue'
 import { roundTrips } from '@/test-utils/db-round-trips'
 
 const mockMemo = new Map<unknown, Map<string, unknown>>()
@@ -238,6 +240,16 @@ describe('/verify/{id}', () => {
     expect({ lookups: db.count('credential.findUnique'), roundTrips: db.elapsed() }).toEqual({
       lookups: 1,
       // the credential (1), then its holder and proctoring level together (1)
+      roundTrips: 2,
+    })
+  })
+
+  it('gives the credential download the same lookup and round trips', async () => {
+    // What /v/{id}/credential.json and credential.jwt build before signing.
+    const credential = await buildCredential(CREDENTIAL_ID, 'https://nexus.example')
+    expect(credential?.id).toBe(`https://nexus.example/v/${CREDENTIAL_ID}/credential.json`)
+    expect({ lookups: db.count('credential.findUnique'), roundTrips: db.elapsed() }).toEqual({
+      lookups: 1,
       roundTrips: 2,
     })
   })
