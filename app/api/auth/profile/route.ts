@@ -22,6 +22,7 @@ export async function PATCH(request: Request) {
       'customSlug',
       'discoverableByEmployers',
       'openToWork',
+      'allowSearchIndexing',
     ] as const
     const updates: Record<string, unknown> = {}
     for (const key of allowed) {
@@ -44,11 +45,11 @@ export async function PATCH(request: Request) {
           return NextResponse.json({ error: 'This username is already taken' }, { status: 409 })
         }
         updates.shareableId = slug
-      } else if (key === 'openToWork') {
+      } else if (key === 'openToWork' || key === 'allowSearchIndexing') {
         if (typeof body[key] !== 'boolean') {
-          return NextResponse.json({ error: 'openToWork must be true or false' }, { status: 400 })
+          return NextResponse.json({ error: `${key} must be true or false` }, { status: 400 })
         }
-        updates.openToWork = body[key]
+        updates[key] = body[key]
       } else {
         updates[key] = body[key]
       }
@@ -82,6 +83,7 @@ export async function PATCH(request: Request) {
       onboardingComplete: user.onboardingComplete,
       discoverableByEmployers: user.discoverableByEmployers,
       openToWork: user.openToWork,
+      allowSearchIndexing: user.allowSearchIndexing,
       createdAt: user.createdAt.toISOString(),
     })
   } catch (e) {

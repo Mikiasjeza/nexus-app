@@ -72,3 +72,4 @@ Production CSP: `connect-src 'self'`, so browser code can only talk to our origi
 3. Non-essential client code → gate on `hasConsent('analytics')` from `lib/consent.ts`, listen for `CONSENT_CHANGED_EVENT`, and widen `connect-src` only for that host.
 4. Plan/price/feature changes → `lib/plans.ts` only.
 5. Anything employers can see → must require `publicProfile && discoverableByEmployers`.
+6. Any page about a person that search engines could reach → robots from `personPageRobots` in `lib/search-indexing.ts`: listed only when `publicProfile && allowSearchIndexing` and pre-launch mode is off.

@@ -28,6 +28,9 @@ model User {
   /// "Open to work" switch (Settings → Visibility), off by default. Employers see it only
   /// where they may already see the person (docs/PRIVACY_AUDIT.md, rule 5).
   openToWork              Boolean   @default(false)
+  /// "Show in search engines" switch (Settings → Visibility), off by default. Search engines may
+  /// list the person's public passport and skill pages only while it is on (docs/PRIVACY_AUDIT.md, rule 6).
+  allowSearchIndexing     Boolean   @default(false)
   // Two-step login: secret encrypted (lib/auth/totp.ts); pending until enabledAt is set.
   twoFactorSecret         String?
   twoFactorEnabledAt      DateTime?

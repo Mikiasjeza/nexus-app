@@ -26,7 +26,12 @@ export type PublicSkill = {
   verifiedAt: string | null
   /** ISO date the verification stops counting, or null when there is no verified date. */
   validUntil: string | null
-  holder: { name: string; shareableId: string | null }
+  holder: {
+    name: string
+    shareableId: string | null
+    /** "Show in search engines" (lib/search-indexing.ts): sets the page's robots tag, never shown. */
+    allowSearchIndexing: boolean
+  }
 }
 
 /** The database conditions for a skill that may have a public page. */
@@ -55,7 +60,7 @@ export async function loadPublicSkill(publicId: string): Promise<PublicSkill | n
       verified: true,
       verifiedAt: true,
       updatedAt: true,
-      user: { select: { name: true, shareableId: true } },
+      user: { select: { name: true, shareableId: true, allowSearchIndexing: true } },
     },
   })
   if (!skill) return null
@@ -76,6 +81,10 @@ export async function loadPublicSkill(publicId: string): Promise<PublicSkill | n
     levelLabel: levelLabel(skill.level),
     verifiedAt: verifiedAt?.toISOString() ?? null,
     validUntil: skillValidUntil(verifiedAt),
-    holder: { name: skill.user.name, shareableId: skill.user.shareableId },
+    holder: {
+      name: skill.user.name,
+      shareableId: skill.user.shareableId,
+      allowSearchIndexing: skill.user.allowSearchIndexing === true,
+    },
   }
 }

@@ -182,6 +182,30 @@ describe('/v/{id}', () => {
     expect(prisma.companyMember.findFirst.mock.calls[0][0].select.company).toBeUndefined()
   })
 
+  it('lets search engines list the page only when its owner opted in, never before launch', async () => {
+    const robots = async () => {
+      mockMemo.clear() // a new request
+      return (await skillMetadata(skillProps)).robots
+    }
+    const launched = process.env.PRELAUNCH_MODE
+    try {
+      delete process.env.PRELAUNCH_MODE
+      expect(await robots()).toEqual({ index: false, follow: false })
+      prisma.skill.findFirst.mockImplementation(
+        db.answers('skill.findFirst', {
+          ...publicRow,
+          user: { ...publicRow.user, allowSearchIndexing: true },
+        })
+      )
+      expect(await robots()).toEqual({ index: true, follow: true })
+      process.env.PRELAUNCH_MODE = 'true'
+      expect(await robots()).toEqual({ index: false, follow: false })
+    } finally {
+      if (launched === undefined) delete process.env.PRELAUNCH_MODE
+      else process.env.PRELAUNCH_MODE = launched
+    }
+  })
+
   it('answers "no such page" without tripping over a failed session check', async () => {
     mockSignedIn = true
     prisma.skill.findFirst.mockImplementation(db.answers('skill.findFirst', null))
