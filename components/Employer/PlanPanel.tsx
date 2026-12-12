@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { format } from 'date-fns'
 import Button from '@/components/UI/Button'
@@ -143,6 +144,14 @@ export default function PlanPanel() {
           )}
         </div>
       )}
+
+      <p className="mt-6 max-w-xl text-sm text-ink-muted">
+        Need more than {business.limits.teamSeats} teammates, or something Business doesn’t cover?{' '}
+        <Link href="/contact?topic=bigger-plan" className="metalab-link">
+          Tell us what you need
+        </Link>
+        .
+      </p>
     </section>
   )
 }

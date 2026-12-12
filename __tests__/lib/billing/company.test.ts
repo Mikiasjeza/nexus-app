@@ -59,6 +59,9 @@ describe('company plan limits', () => {
     prisma.subscription.findUnique.mockResolvedValue(business)
     prisma.companyMember.count.mockResolvedValue(PLAN_INFO.business.limits.teamSeats)
     prisma.companyInvite.count.mockResolvedValue(0)
-    expect(await teamSeatBlock('c1')).toMatch(/Business includes/)
+    const message = await teamSeatBlock('c1')
+    expect(message).toMatch(/Business includes/)
+    // No bigger tier yet: the message points to the contact form instead (decision 1).
+    expect(message).toMatch(/contact us about a bigger plan/i)
   })
 })
