@@ -1,6 +1,6 @@
 name: Repo watch
 
-# Hourly: opens an issue for the owner when someone else stars, forks or watches the repo.
+# Hourly: opens an issue for the owner when the repo gets new stars, watchers or forks.
 
 on:
   schedule:
@@ -22,67 +22,62 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Look for people who star, fork or watch the repo
+      - name: Compare stars, watchers and forks with the last report
         uses: actions/github-script@v9
         with:
           script: |
             const { owner, repo } = context.repo
             const TITLE = 'Repo watch: someone new is following this repository'
             const BOT = 'github-actions[bot]'
-            const isOwner = (login) => login.toLowerCase() === owner.toLowerCase()
+            const STATE = /Stars: (\d+), watchers: (\d+), forks: (\d+)/
 
-            const [stars, forks, watchers] = await Promise.all([
-              github.paginate(github.rest.activity.listStargazersForRepo, { owner, repo, per_page: 100 }),
-              github.paginate(github.rest.repos.listForks, { owner, repo, per_page: 100 }),
-              github.paginate(github.rest.activity.listWatchersForRepo, { owner, repo, per_page: 100 }),
-            ])
-            const found = [
-              ...stars.map((u) => ({ login: u.login, line: `\`${u.login}\` starred it` })),
-              ...forks.map((f) => ({ login: f.owner.login, line: `\`${f.owner.login}\` copied it: ${f.html_url}` })),
-              ...watchers.map((u) => ({ login: u.login, line: `\`${u.login}\` is watching it` })),
-            ].filter((p) => !isOwner(p.login))
-            core.info(`Stars ${stars.length}, forks ${forks.length}, watchers ${watchers.length}. Other people: ${found.length}.`)
+            // Counts only: the Actions token may not list who starred or watches.
+            const { data: r } = await github.rest.repos.get({ owner, repo })
+            const now = { stars: r.stargazers_count, watchers: r.subscribers_count, forks: r.forks_count }
+            core.info(`Stars ${now.stars}, watchers ${now.watchers}, forks ${now.forks}.`)
 
-            // Logins go in backticks, never as @mentions, so the people listed are not notified.
             const issues = (
               await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'all', per_page: 100 })
             ).filter((i) => !i.pull_request && i.title === TITLE && i.user?.login === BOT)
-            let told = ''
+            const told = { stars: 0, watchers: 0, forks: 0 }
+            const remember = (text) => {
+              const m = STATE.exec(text ?? '')
+              if (!m) return
+              told.stars = Math.max(told.stars, Number(m[1]))
+              told.watchers = Math.max(told.watchers, Number(m[2]))
+              told.forks = Math.max(told.forks, Number(m[3]))
+            }
             for (const issue of issues) {
-              told += `${issue.body ?? ''}\n`
+              remember(issue.body)
               const comments = await github.paginate(github.rest.issues.listComments, {
                 owner,
                 repo,
                 issue_number: issue.number,
                 per_page: 100,
               })
-              for (const c of comments) if (c.user?.login === BOT) told += `${c.body ?? ''}\n`
+              for (const c of comments) if (c.user?.login === BOT) remember(c.body)
             }
 
-            const fresh = found.filter((p) => !told.includes(p.line))
-            if (fresh.length === 0) {
+            const page = `https://github.com/${owner}/${repo}`
+            const news = []
+            const add = (n, one, many, path) => {
+              if (n > 0) news.push(`- ${n} new ${n === 1 ? one : many}, see who: ${page}/${path}`)
+            }
+            add(now.stars - told.stars, 'star', 'stars', 'stargazers')
+            add(now.watchers - told.watchers, 'watcher', 'watchers', 'watchers')
+            add(now.forks - told.forks, 'copy (fork)', 'copies (forks)', 'forks')
+            if (news.length === 0) {
               core.info('Nothing new.')
               return
             }
-            const list = fresh.map((p) => `- ${p.line}`).join('\n')
+            const report = `${news.join('\n')}\n\nStars: ${now.stars}, watchers: ${now.watchers}, forks: ${now.forks}`
 
             const open = issues.find((i) => i.state === 'open')
             if (open) {
-              await github.rest.issues.createComment({
-                owner,
-                repo,
-                issue_number: open.number,
-                body: `More since the last note:\n\n${list}`,
-              })
-              core.notice(`Added ${fresh.length} to issue #${open.number}.`)
+              await github.rest.issues.createComment({ owner, repo, issue_number: open.number, body: report })
+              core.notice(`Added to issue #${open.number}.`)
               return
             }
-            const body = [
-              'The hourly repo-watch check found people other than the owner who follow this repository:',
-              '',
-              list,
-              '',
-              '(.github/workflows/repo-watch.yml checks stars, copies (forks) and watchers.)',
-            ].join('\n')
+            const body = `Other people are starting to follow this repository:\n\n${report}`
             const { data } = await github.rest.issues.create({ owner, repo, title: TITLE, body, assignees: [owner] })
             core.notice(`Opened issue #${data.number}.`)
