@@ -81,6 +81,6 @@ export async function teamSeatBlock(companyId: string): Promise<string | null> {
   ])
   if (members + invites < limit) return null
   return plan === 'business'
-    ? `Business includes ${limit} teammates. Remove someone or cancel an invite first.`
+    ? `Business includes ${limit} teammates. Remove someone or cancel an invite first, or contact us about a bigger plan.`
     : `The Free plan includes ${limit} people. Upgrade to Business for up to ${PLAN_INFO.business.limits.teamSeats}.`
 }

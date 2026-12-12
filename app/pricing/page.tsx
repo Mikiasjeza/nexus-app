@@ -76,7 +76,7 @@ const baseFaqs = [
   },
   {
     q: 'What do employers get?',
-    a: 'Free covers one open job and two people on your team. Business adds unlimited jobs and up to five teammates, billed per company. An owner or admin upgrades or cancels from the company page.',
+    a: 'Free covers one open job and two people on your team. Business adds unlimited jobs and up to five teammates, billed per company. An owner or admin upgrades or cancels from the company page. Need more than five teammates? Contact us about a bigger plan.',
   },
 ]
 

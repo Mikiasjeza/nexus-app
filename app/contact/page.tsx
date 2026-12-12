@@ -1,13 +1,19 @@
 'use client'
 
 import Turnstile, { turnstileActive } from '@/components/Security/Turnstile'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Send } from 'lucide-react'
 import Button from '@/components/UI/Button'
 import { useToast } from '@/components/UI/ToastProvider'
 import AppPageShell from '@/components/Layout/AppPageShell'
 import PageHeader from '@/components/Layout/PageHeader'
 import { LEGAL } from '@/lib/legal'
+
+/** Subjects that links elsewhere on the site fill in with `?topic=`. Unknown topics fill nothing. */
+const TOPIC_SUBJECTS = new Map([
+  // Employers who need more than Business offers (the company plan panel and the pricing FAQ).
+  ['bigger-plan', 'A bigger plan for our company'],
+])
 
 export default function ContactPage() {
   const { addToast } = useToast()
@@ -20,6 +26,13 @@ export default function ContactPage() {
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
+
+  useEffect(() => {
+    const subject = TOPIC_SUBJECTS.get(
+      new URLSearchParams(window.location.search).get('topic') ?? ''
+    )
+    if (subject) setFormData((current) => (current.subject ? current : { ...current, subject }))
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
