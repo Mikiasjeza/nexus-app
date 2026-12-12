@@ -1,0 +1,88 @@
+name: Repo watch
+
+# Hourly: opens an issue for the owner when someone else stars, forks or watches the repo.
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch: {}
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/repo-watch.yml']
+
+permissions:
+  issues: write
+
+concurrency:
+  group: repo-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Look for people who star, fork or watch the repo
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            const TITLE = 'Repo watch: someone new is following this repository'
+            const BOT = 'github-actions[bot]'
+            const isOwner = (login) => login.toLowerCase() === owner.toLowerCase()
+
+            const [stars, forks, watchers] = await Promise.all([
+              github.paginate(github.rest.activity.listStargazersForRepo, { owner, repo, per_page: 100 }),
+              github.paginate(github.rest.repos.listForks, { owner, repo, per_page: 100 }),
+              github.paginate(github.rest.activity.listWatchersForRepo, { owner, repo, per_page: 100 }),
+            ])
+            const found = [
+              ...stars.map((u) => ({ login: u.login, line: `\`${u.login}\` starred it` })),
+              ...forks.map((f) => ({ login: f.owner.login, line: `\`${f.owner.login}\` copied it: ${f.html_url}` })),
+              ...watchers.map((u) => ({ login: u.login, line: `\`${u.login}\` is watching it` })),
+            ].filter((p) => !isOwner(p.login))
+            core.info(`Stars ${stars.length}, forks ${forks.length}, watchers ${watchers.length}. Other people: ${found.length}.`)
+
+            // Logins go in backticks, never as @mentions, so the people listed are not notified.
+            const issues = (
+              await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'all', per_page: 100 })
+            ).filter((i) => !i.pull_request && i.title === TITLE && i.user?.login === BOT)
+            let told = ''
+            for (const issue of issues) {
+              told += `${issue.body ?? ''}\n`
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner,
+                repo,
+                issue_number: issue.number,
+                per_page: 100,
+              })
+              for (const c of comments) if (c.user?.login === BOT) told += `${c.body ?? ''}\n`
+            }
+
+            const fresh = found.filter((p) => !told.includes(p.line))
+            if (fresh.length === 0) {
+              core.info('Nothing new.')
+              return
+            }
+            const list = fresh.map((p) => `- ${p.line}`).join('\n')
+
+            const open = issues.find((i) => i.state === 'open')
+            if (open) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: open.number,
+                body: `More since the last note:\n\n${list}`,
+              })
+              core.notice(`Added ${fresh.length} to issue #${open.number}.`)
+              return
+            }
+            const body = [
+              'The hourly repo-watch check found people other than the owner who follow this repository:',
+              '',
+              list,
+              '',
+              '(.github/workflows/repo-watch.yml checks stars, copies (forks) and watchers.)',
+            ].join('\n')
+            const { data } = await github.rest.issues.create({ owner, repo, title: TITLE, body, assignees: [owner] })
+            core.notice(`Opened issue #${data.number}.`)
