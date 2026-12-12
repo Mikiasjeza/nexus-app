@@ -14,6 +14,7 @@ import {
   type EmployerEvidenceAccess,
 } from '@/lib/skills/employer-evidence'
 import { perRequest } from '@/lib/request-cache'
+import { personPageRobots } from '@/lib/search-indexing'
 import { startEarly } from '@/lib/utils/start-early'
 
 // Read fresh on every visit, so making a skill or passport private hides the
@@ -48,12 +49,13 @@ async function loadEvidenceAccess(
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
   const skill = await load(id)
-  // Not indexed by search engines for now (decision 4).
+  // Search engines may list the page only when its owner opted in, and never
+  // before launch (decision 4, lib/search-indexing.ts).
   if (!skill || skill === 'error') return { title: 'Verified skill', robots: { index: false } }
   return {
     title: `${skill.holder.name}: ${skill.skillName}, verified by Nexus`,
     description: `${skill.holder.name} has a verified ${skill.levelLabel.toLowerCase()} ${skill.skillName} skill on Nexus.`,
-    robots: { index: false, follow: false },
+    robots: personPageRobots(skill.holder.allowSearchIndexing),
   }
 }
 

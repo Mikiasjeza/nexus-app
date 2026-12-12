@@ -34,6 +34,7 @@ export default function SettingsPage() {
     publicProfile: false,
     discoverableByEmployers: false,
     openToWork: false,
+    allowSearchIndexing: false,
   })
   const isGuestPreview = user?.id === 'guest-user'
 
@@ -50,6 +51,7 @@ export default function SettingsPage() {
             publicProfile: currentUser.publicProfile,
             discoverableByEmployers: currentUser.discoverableByEmployers ?? false,
             openToWork: currentUser.openToWork ?? false,
+            allowSearchIndexing: currentUser.allowSearchIndexing ?? false,
           })
         }
       } catch (error) {
@@ -269,6 +271,23 @@ export default function SettingsPage() {
                   checked={formData.publicProfile}
                   onChange={(checked: boolean) =>
                     setFormData({ ...formData, publicProfile: checked })
+                  }
+                />
+              </li>
+              <li className="flex items-start justify-between gap-6 py-5">
+                <div>
+                  <p className="font-medium">Show in search engines</p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                    Google and other search engines may list your passport and verified-skill pages.
+                    Needs a public profile. After you turn this off, search engines can take a while
+                    to drop pages they already list.
+                  </p>
+                </div>
+                <ToggleSwitch
+                  ariaLabel="Show in search engines"
+                  checked={formData.allowSearchIndexing}
+                  onChange={(checked: boolean) =>
+                    setFormData({ ...formData, allowSearchIndexing: checked })
                   }
                 />
               </li>

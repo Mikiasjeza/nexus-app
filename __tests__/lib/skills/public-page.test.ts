@@ -58,11 +58,26 @@ describe('loadPublicSkill', () => {
       levelLabel: 'Advanced',
       verifiedAt: '2026-12-01T00:00:00.000Z',
       validUntil: '2027-12-01T00:00:00.000Z',
-      holder: { name: 'Sample Person', shareableId: 'share123' },
+      holder: { name: 'Sample Person', shareableId: 'share123', allowSearchIndexing: false },
     })
     const select = prisma.skill.findFirst.mock.calls[0][0].select
     expect(select.evidence).toBeUndefined()
     expect(select.aiAnalyses).toBeUndefined()
+    expect(select.user).toEqual({
+      select: { name: true, shareableId: true, allowSearchIndexing: true },
+    })
+  })
+
+  it('passes on the holder’s "Show in search engines" choice (decision 4)', async () => {
+    prisma.skill.findFirst.mockResolvedValue({
+      publicId: '0123456789ab',
+      name: 'Python',
+      level: 'advanced',
+      verifiedAt: new Date('2026-12-01T00:00:00.000Z'),
+      user: { name: 'Sample Person', shareableId: 'share123', allowSearchIndexing: true },
+    })
+    const skill = await loadPublicSkill('0123456789ab')
+    expect(skill?.holder.allowSearchIndexing).toBe(true)
   })
 
   it('fills in a missing verified date from the last check (decision 12)', async () => {

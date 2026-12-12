@@ -63,6 +63,8 @@ export interface User {
   discoverableByEmployers?: boolean
   /** "Open to work" switch (Settings → Visibility), off by default. */
   openToWork?: boolean
+  /** "Show in search engines" switch (Settings → Visibility), off by default. */
+  allowSearchIndexing?: boolean
   /** Set by the session route for accounts listed in ADMIN_EMAILS. */
   isAdmin?: boolean
   /** True while the email is unconfirmed and confirmation emails can be sent. */
