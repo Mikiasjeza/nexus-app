@@ -15,13 +15,13 @@ export const LEGAL = {
   GOVERNING_LAW: 'the State of Delaware, United States',
   effectiveDate: 'November 23, 2026',
   contact: {
-    privacy: 'mikiasjeza@gmail.com',
-    legal: 'mikiasjeza@gmail.com',
-    support: 'mikiasjeza@gmail.com',
+    privacy: 'founder@nexusverified.com',
+    legal: 'founder@nexusverified.com',
+    support: 'founder@nexusverified.com',
     /** Vulnerability reports (also published in /.well-known/security.txt). */
-    security: 'mikiasjeza@gmail.com',
+    security: 'founder@nexusverified.com',
     /** Copyright notices; register this address as the DMCA agent too. */
-    copyright: 'mikiasjeza@gmail.com',
+    copyright: 'founder@nexusverified.com',
   },
 } as const
 
