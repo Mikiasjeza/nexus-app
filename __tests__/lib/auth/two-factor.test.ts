@@ -63,7 +63,13 @@ describe('TOTP', () => {
     const stored = encryptSecret(RFC_SECRET)
     expect(stored).not.toContain(RFC_SECRET)
     expect(decryptSecret(stored)).toBe(RFC_SECRET)
-    const tampered = stored.slice(0, -2) + (stored.endsWith('A') ? 'BB' : 'AA')
+    // Flip one bit of the ciphertext itself. Editing characters of the text form is not
+    // reliable: the last base64url character holds two unused bits, so swapping the last
+    // two characters left the bytes unchanged about 1 run in 1024 and decryption succeeded.
+    const [iv, tag, data] = stored.split('.')
+    const flipped = Buffer.from(data, 'base64url')
+    flipped[0] ^= 1
+    const tampered = [iv, tag, flipped.toString('base64url')].join('.')
     expect(() => decryptSecret(tampered)).toThrow()
   })
 
