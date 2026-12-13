@@ -1,8 +1,13 @@
 name: Repo watch
 
-# Hourly: opens an issue for the owner when the repo gets new stars, watchers or forks.
+# Opens an issue for the owner when the repo gets new stars, watchers or forks.
+# A star or a fork starts it at once. The hourly timer is the backstop and the only
+# way to notice new watchers; GitHub often starts timed runs here hours late.
 
 on:
+  watch:
+    types: [started]
+  fork: {}
   schedule:
     - cron: '41 * * * *'
   workflow_dispatch: {}
@@ -33,7 +38,15 @@ jobs:
 
             // Counts only: the Actions token may not list who starred or watches.
             const { data: r } = await github.rest.repos.get({ owner, repo })
-            const now = { stars: r.stargazers_count, watchers: r.subscribers_count, forks: r.forks_count }
+            // A star or fork event carries the repo's counts at that moment; take the higher
+            // number in case the API answer is a few seconds behind.
+            const sent = ['watch', 'fork'].includes(context.eventName) ? (context.payload.repository ?? {}) : {}
+            const now = {
+              stars: Math.max(r.stargazers_count, sent.stargazers_count ?? 0),
+              watchers: r.subscribers_count,
+              forks: Math.max(r.forks_count, sent.forks_count ?? 0),
+            }
+            core.info(`Started by ${context.eventName}.`)
             core.info(`Stars ${now.stars}, watchers ${now.watchers}, forks ${now.forks}.`)
 
             const issues = (
