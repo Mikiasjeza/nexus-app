@@ -52,3 +52,4 @@ Updated 2026-12-05. ✅ done · 🤖 Claude does it (scheduled or on request) ·
 - ✅ Week 1 content kit: 3 posts, 7-slide PROOF carousel, captions, video scripts
 - ✅ Site logo updated: pull request #42 (merges automatically when checks pass)
 - ✅ Week of Dec 14 content kit: `docs/marketing/kit/week-2026-12-14` (3 posts, captions, sources, video script), made 2026-12-11
+- ✅ Week of Dec 21 content kit: `docs/marketing/kit/week-2026-12-21` (3 posts, captions, sources, video script), made 2026-12-14
