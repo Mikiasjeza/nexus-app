@@ -100,12 +100,29 @@ Reddit blocks my tools, so I couldn't find or read Reddit threads. These 5 are r
 
 > Your Photoshop and Illustrator experience is a real head start: you can already tell what looks good. One way to turn that into proof: pick a local business with a dated website, design a better version, build it, and write a short before-and-after note (what was wrong, what you changed, why). Ask the owner before you show it publicly. That gives you a finished piece, a real story for interviews, and maybe your first client.
 
+### Reddit (you browse, Claude writes)
+
+Reddit blocks Claude, so Claude can't search or read it. You can, in about 10 minutes:
+
+1. Open the newest posts in these subreddits:
+   - [r/careerguidance](https://www.reddit.com/r/careerguidance/new/): career changers
+   - [r/cscareerquestions](https://www.reddit.com/r/cscareerquestions/new/): new grads and self-taught developers
+   - [r/jobs](https://www.reddit.com/r/jobs/new/): people applying and hearing nothing back
+   - [r/codingbootcamp](https://www.reddit.com/r/codingbootcamp/new/): bootcamp grads
+   - [r/learnprogramming](https://www.reddit.com/r/learnprogramming/new/): self-taught learners
+2. Look for titles like "no interviews", "no degree", "career change", "portfolio" or "bootcamp".
+3. Copy the post's text, paste it into Claude and say "write my reply". You get an answer in your voice, help first.
+4. Before mentioning Nexus, read the subreddit's rules (in its sidebar). Where self-promotion isn't allowed, leave the link out and put nexusverified.com/?utm_source=reddit in your Reddit profile instead.
+
+These links weren't tested, because Reddit blocks Claude.
+
 ### To do this week
 
 - [ ] Monday, Wednesday, Friday: post kit posts 1 to 3 on LinkedIn, link in the first comment
 - [ ] Film and post the 2 videos
 - [ ] Post PROOF and send the checklist to everyone who comments
 - [ ] Answer the 5 threads (website in your profile, not in the answers)
+- [ ] Reddit: find 2 threads and paste them into Claude for replies
 - [ ] Friday: ask Claude for sign-ups by source
 
 ---
