@@ -18,7 +18,7 @@ export const CONSENT_TEXT =
 
 export const joinSchema = z.object({
   email: z.string().trim().toLowerCase().max(254).email('Enter a valid email address'),
-  consent: z.literal(true, { errorMap: () => ({ message: 'Please tick the box to agree.' }) }),
+  consent: z.literal(true, { error: 'Please tick the box to agree.' }),
   source: z
     .string()
     .trim()

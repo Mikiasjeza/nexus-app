@@ -24,18 +24,31 @@ const textList = (maxItems: number) =>
     .max(maxItems)
     .transform((l) => Array.from(new Set(l)))
 
-export const alertSchema = z.object({
+const alertFields = {
   roles: textList(10),
-  locations: textList(10).default([]),
-  salaryMin: z.number().int().min(0).max(2_000_000).nullable().default(null),
-  jobTypes: z
-    .array(z.enum(['full-time', 'part-time', 'contract', 'internship']))
-    .max(4)
-    .default([]),
-  remoteOnly: z.boolean().default(false),
-  frequency: z.enum(['daily', 'weekly']).default('weekly'),
-  enabled: z.boolean().default(true),
+  locations: textList(10),
+  salaryMin: z.number().int().min(0).max(2_000_000).nullable(),
+  jobTypes: z.array(z.enum(['full-time', 'part-time', 'contract', 'internship'])).max(4),
+  remoteOnly: z.boolean(),
+  frequency: z.enum(['daily', 'weekly']),
+  enabled: z.boolean(),
+}
+
+export const alertSchema = z.object({
+  ...alertFields,
+  locations: alertFields.locations.default([]),
+  salaryMin: alertFields.salaryMin.default(null),
+  jobTypes: alertFields.jobTypes.default([]),
+  remoteOnly: alertFields.remoteOnly.default(false),
+  frequency: alertFields.frequency.default('weekly'),
+  enabled: alertFields.enabled.default(true),
 })
+
+/**
+ * Edits change only the fields they send. No defaults here: zod fills defaults
+ * in even for optional fields, so pausing an alert would reset the rest of it.
+ */
+const alertUpdateSchema = z.object(alertFields).partial()
 
 export const hashToken = (t: string) => createHash('sha256').update(t).digest('hex')
 
@@ -84,7 +97,7 @@ export function listAlerts(userId: string) {
 }
 
 export async function updateAlert(userId: string, id: string, input: unknown) {
-  const data = alertSchema.partial().parse(input)
+  const data = alertUpdateSchema.parse(input)
   const { count } = await prisma.jobAlert.updateMany({ where: { id, userId }, data })
   if (count === 0) throw new AlertError('Not found', 404)
 }

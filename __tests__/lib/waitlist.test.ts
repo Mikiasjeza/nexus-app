@@ -54,6 +54,13 @@ describe('joinSchema', () => {
     expect(joinSchema.safeParse({ email: 'not-an-email', consent: true }).success).toBe(false)
   })
 
+  it('tells people what to fix in plain words', () => {
+    const message = (body: object) => joinSchema.safeParse(body).error?.issues[0]?.message
+    expect(message({ email: 'a@b.co', consent: false })).toBe('Please tick the box to agree.')
+    expect(message({ email: 'a@b.co' })).toBe('Please tick the box to agree.')
+    expect(message({ email: 'not-an-email', consent: true })).toBe('Enter a valid email address')
+  })
+
   it('accepts a filled honeypot, so bots get the normal answer and learn nothing', () => {
     expect(joinSchema.safeParse({ email: 'a@b.co', consent: true, website: 'x' }).success).toBe(
       true

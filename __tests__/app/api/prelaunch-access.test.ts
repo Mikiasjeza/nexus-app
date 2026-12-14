@@ -128,6 +128,26 @@ describe('signed-in access while pre-launch mode is on', () => {
   })
 })
 
+describe('sign-up form checks', () => {
+  it('explains the age rule when the 16-or-older box is not ticked', async () => {
+    const res = await registerPost(
+      new Request('http://localhost/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'young@nexus.test',
+          password: 'a-long-password',
+          name: 'Test',
+          ageConfirmed: false,
+        }),
+      })
+    )
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('You must be 16 or older to create an account')
+    expect(prisma.user.create).not.toHaveBeenCalled()
+  })
+})
+
 describe('admin waitlist numbers', () => {
   it('are only for admins', async () => {
     http.requireReviewer.mockRejectedValue(new AssessmentError('Not found', 404))

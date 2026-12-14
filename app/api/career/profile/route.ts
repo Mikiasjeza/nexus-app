@@ -40,7 +40,7 @@ export async function PUT(request: Request) {
     return NextResponse.json({ profile })
   } catch (e) {
     if (e instanceof ZodError) {
-      return NextResponse.json({ error: e.errors[0]?.message ?? 'Invalid' }, { status: 400 })
+      return NextResponse.json({ error: e.issues[0]?.message ?? 'Invalid' }, { status: 400 })
     }
     return dbErrorResponse(e) ?? NextResponse.json({ error: 'Could not save' }, { status: 500 })
   }

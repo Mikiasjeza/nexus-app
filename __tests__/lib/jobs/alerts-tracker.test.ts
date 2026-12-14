@@ -9,6 +9,7 @@ import {
   sendDueAlerts,
   unsubscribe,
   createAlert,
+  updateAlert,
 } from '@/lib/jobs/alerts'
 import { deleteTracked, trackCreateSchema, trackJob } from '@/lib/jobs/tracker'
 
@@ -130,6 +131,14 @@ describe('job alerts', () => {
     await unsubscribe('a'.repeat(32))
     expect(prisma.jobAlert.updateMany.mock.calls[0][0]).toEqual({
       where: { unsubscribeToken: hashToken('a'.repeat(32)) },
+      data: { enabled: false },
+    })
+  })
+
+  it('changes only the fields an edit sends, so pausing keeps the rest of the alert', async () => {
+    await updateAlert('me', 'a1', { enabled: false })
+    expect(prisma.jobAlert.updateMany).toHaveBeenCalledWith({
+      where: { id: 'a1', userId: 'me' },
       data: { enabled: false },
     })
   })

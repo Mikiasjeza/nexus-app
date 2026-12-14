@@ -95,7 +95,7 @@ export async function POST(request: Request) {
     const parsed = inviteSchema.safeParse(await request.json().catch(() => ({})))
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? 'Invalid invite' },
+        { error: parsed.error.issues[0]?.message ?? 'Invalid invite' },
         { status: 400 }
       )
     }

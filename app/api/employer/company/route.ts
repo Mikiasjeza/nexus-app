@@ -117,7 +117,7 @@ export async function PATCH(request: Request) {
 
     const parsed = updateSchema.safeParse(await request.json().catch(() => ({})))
     if (!parsed.success) {
-      const msg = parsed.error.errors[0]?.message ?? 'Invalid request'
+      const msg = parsed.error.issues[0]?.message ?? 'Invalid request'
       return NextResponse.json({ error: msg }, { status: 400 })
     }
     const { name, website, logo, description } = parsed.data

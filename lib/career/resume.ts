@@ -108,7 +108,7 @@ function lenient<T extends z.ZodTypeAny>(item: T, max: number) {
       items
         .slice(0, max)
         .map((v) => item.safeParse(v))
-        .filter((r): r is z.SafeParseSuccess<z.infer<T>> => r.success)
+        .filter((r): r is z.ZodSafeParseSuccess<z.infer<T>> => r.success)
         .map((r) => r.data as z.infer<T>)
     )
 }
