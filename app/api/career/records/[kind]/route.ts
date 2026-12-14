@@ -34,7 +34,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ kin
     return NextResponse.json({ record })
   } catch (e) {
     if (e instanceof ZodError) {
-      return NextResponse.json({ error: e.errors[0]?.message ?? 'Invalid' }, { status: 400 })
+      return NextResponse.json({ error: e.issues[0]?.message ?? 'Invalid' }, { status: 400 })
     }
     if (e instanceof ProfileError) {
       return NextResponse.json({ error: e.message }, { status: e.status })

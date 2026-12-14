@@ -20,7 +20,7 @@ export async function signedIn(limitKey: string): Promise<string | NextResponse>
 
 export function failure(e: unknown): NextResponse {
   if (e instanceof ZodError) {
-    return NextResponse.json({ error: e.errors[0]?.message ?? 'Invalid' }, { status: 400 })
+    return NextResponse.json({ error: e.issues[0]?.message ?? 'Invalid' }, { status: 400 })
   }
   const status = (e as { status?: unknown })?.status
   if (e instanceof Error && typeof status === 'number') {

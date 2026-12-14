@@ -180,7 +180,7 @@ export async function POST(request: NextRequest) {
     const dbErr = dbErrorResponse(e)
     if (dbErr) return dbErr
     if (e instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Invalid request', details: e.errors }, { status: 400 })
+      return NextResponse.json({ error: 'Invalid request', details: e.issues }, { status: 400 })
     }
     return NextResponse.json(
       {

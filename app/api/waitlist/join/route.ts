@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const parsed = joinSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? 'Please check your details.' },
+        { error: parsed.error.issues[0]?.message ?? 'Please check your details.' },
         { status: 400 }
       )
     }

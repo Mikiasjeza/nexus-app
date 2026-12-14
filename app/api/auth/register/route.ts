@@ -24,9 +24,7 @@ const registerSchema = z.object({
     .max(200)
     .transform((v) => v.trim()),
   /** The Terms require account holders to be 16 or older; the form asks them to confirm it. */
-  ageConfirmed: z.literal(true, {
-    errorMap: () => ({ message: 'You must be 16 or older to create an account' }),
-  }),
+  ageConfirmed: z.literal(true, { error: 'You must be 16 or older to create an account' }),
   /** Which side of Nexus the account is for. Employers also name their company. */
   accountType: z.enum(['candidate', 'employer']).default('candidate'),
   companyName: z
@@ -51,7 +49,7 @@ export async function POST(request: Request) {
     }
     const parsed = registerSchema.safeParse(body)
     if (!parsed.success) {
-      const msg = parsed.error.errors[0]?.message ?? 'Invalid request'
+      const msg = parsed.error.issues[0]?.message ?? 'Invalid request'
       return NextResponse.json({ error: msg }, { status: 400 })
     }
     const { email: emailNorm, password, name, accountType, companyName } = parsed.data
